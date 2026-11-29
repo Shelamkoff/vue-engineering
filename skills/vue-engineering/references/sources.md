@@ -122,6 +122,9 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 ### State and data
 
 - [Fetch behavior](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [TanStack Vue query invalidation](https://tanstack.com/query/latest/docs/framework/vue/guides/query-invalidation)
+- [TanStack Vue placeholder data](https://tanstack.com/query/latest/docs/framework/vue/guides/placeholder-query-data)
+- [TanStack Vue disabling queries](https://tanstack.com/query/latest/docs/framework/vue/guides/disabling-queries)
 
 ### Testing
 

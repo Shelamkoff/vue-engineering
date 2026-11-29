@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --test examples.test.mjs"
+    "test": "node --experimental-strip-types --test examples.test.mjs session-cache.test.mjs",
+    "test:vue": "node --experimental-strip-types --test examples.test.mjs",
+    "test:cache": "node --test session-cache.test.mjs"
   },
   "devDependencies": {
-    "vue": "3.3.13"
+    "vue": "3.3.13",
+    "@tanstack/query-core": "5.108.4"
   }
 }

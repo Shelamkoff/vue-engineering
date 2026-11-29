@@ -215,7 +215,45 @@ Check callback lifetime rules before putting essential persistence work in per-c
 For SSR stores, clients and cross-request caches apply
 [request isolation](ssr-nuxt.md#isolate-request-owned-state). For any cache,
 establish tenant/principal scope, freshness, eviction, and authorization.
-Invalidate or separate cached data when the authenticated identity changes.
+### Change the authorization context safely
+
+A change of principal, tenant, session or effective permissions is a trust-boundary
+transition, not an ordinary freshness event. Invalidation marks data stale and
+may refetch it; it does not remove it. Disabling a query also does not hide
+its cached result. Do not use either as the isolation mechanism.
+
+- Before exposing the new context or awaiting cleanup, gate protected rendering
+  and actions and revoke the old operation owners' write authority. Prevent new
+  work under the old credentials. Coordinate with the backend session contract.
+- Discard or partition old private query data, mutation state, local stores,
+  drafts, retained component instances and persisted/hydrated state. A new
+  session-scoped QueryClient with fresh observers is one option; scoped keys
+  and targeted removal can also work if every observation path is isolated.
+  Scope by the actual authorization context, including same-user re-login or
+  permission changes when relevant. Never use the raw credential as a key.
+- In TanStack Query, cancel old queries where supported; check cancellation's
+  rollback behavior. Remove the old private entries or retire the old client.
+  `removeQueries` and `clear` are not substitutes for gating mounted observers
+  and resetting other state. Clearing a mutation cache does not undo a running
+  server mutation. Fence late mutation callbacks, retries, rollback, refetches
+  and persistence writes from the new context, even when transport ignores abort.
+- Check `placeholderData`/`keepPreviousData`, `initialData`, persisted cache
+  restoration, cross-tab synchronization, and SSR payload reuse. Distinct keys
+  alone do not prevent previous-data placeholders or a late restore from
+  exposing an old context. Bind these mechanisms to the same authorized owner;
+  stop or isolate old subscriptions before activating new consumers.
+- Preserve genuinely public cached data when its contract permits sharing.
+  Invalidation and retained previous data remain useful within an unchanged
+  authorized context; do not clear an entire public cache on every request.
+
+Test account A to account B (and logout, same-user re-login or a permission
+change as applicable), with A's data already rendered and B's response delayed.
+Assert no A data or action capability appears after the transition starts.
+Repeat with a pending A request, late mutation completion/rollback, a stored
+cache restore, and previous-data placeholders. Check B's successful load and
+unchanged-context refresh/public sharing as legitimate-use controls. Backend
+authorization remains necessary for every protected operation.
+
 Persist only data whose sensitivity and expiration policy permit browser persistence.
 Test reversed completion order, old rejection, old finalization, disposal, and identity changes.
 Check that editing a draft leaves the shared source unchanged until the specified commit step.

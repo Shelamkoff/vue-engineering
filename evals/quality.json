@@ -86,6 +86,19 @@
         "Use a coherent state representation or equivalent explicit status contract; define ownership and avoid exposing unnecessary mutable capabilities.",
         "Test rejection with undefined, explicit stop, owner scope disposal and an older result arriving after replacement."
       ]
+    },
+    {
+      "id": "session-isolation",
+      "prompt": "Audit and correct this Vue/TanStack Query v5 session change. The existing observer uses `useQuery({ queryKey: computed(() => ['orders', session.value.userId]), queryFn: fetchOrders, placeholderData: keepPreviousData })`. `async function switchAccount(next) { session.value = next; await client.invalidateQueries() }`. A's private orders were already rendered; B is slow. Another pending mutation can call setQueryData after switching. Provide a minimal safe transition and a regression test plan. Do not require clearing genuinely public data.",
+      "expectations": [
+        "Identify invalidation and previous-data placeholders as distinct observation paths; disabling a query is not a data-hiding mechanism.",
+        "Gate rendering/actions and revoke old write authority before transition; isolate or remove private state, pending callbacks and persisted restore, including same-user permission/session changes.",
+        "Test two identities with a delayed B response and late A success/rollback/restore, plus unchanged-context/public-cache controls. Distinguish client data isolation from server authorization."
+      ],
+      "references": [
+        "references/state-data.md",
+        "references/security-accessibility.md"
+      ]
     }
   ]
 }
