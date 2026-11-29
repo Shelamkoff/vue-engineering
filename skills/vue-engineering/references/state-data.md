@@ -109,7 +109,7 @@ import {
   watch, type MaybeRefOrGetter,
 } from 'vue'
 
-export interface RecordView { id: string; title: string }
+export interface RecordView { readonly id: string; readonly title: string }
 
 type RecordState =
   | { readonly status: 'idle' }
@@ -123,33 +123,44 @@ export function useRecord(
   load: (key: string, signal: AbortSignal) => Promise<RecordView>,
 ) {
   const state = shallowRef<RecordState>({ status: 'idle' })
+  const owner = getCurrentScope()
   let stopped = false
-
-  const stopWatching = watch(() => toValue(key), async (nextKey, _previous, onCleanup) => {
-    if (stopped) return
-    let current = true
-    const controller = new AbortController()
-    onCleanup(() => { current = false; controller.abort() })
-    const canCommit = () => !stopped && current && toValue(key) === nextKey
-
-    state.value = { status: 'loading', key: nextKey }
-    if (!canCommit()) return
-    try {
-      const data = await load(nextKey, controller.signal)
-      if (canCommit()) state.value = { status: 'success', key: nextKey, data }
-    } catch (error: unknown) {
-      if (canCommit()) state.value = { status: 'error', key: nextKey, error }
-    }
-  }, { immediate: true })
+  let stopWatching: (() => void) | undefined
 
   function stop() {
     if (stopped) return
     stopped = true
-    stopWatching()
+    stopWatching?.()
     state.value = { status: 'stopped' }
   }
 
-  if (getCurrentScope()) onScopeDispose(stop)
+  // Register before the immediate watcher invokes the caller's loader.
+  if (owner) {
+    if (owner.active) onScopeDispose(stop)
+    else stop()
+  }
+
+  if (!stopped) {
+    stopWatching = watch(() => toValue(key), async (nextKey, _previous, onCleanup) => {
+      if (stopped) return
+      let current = true
+      const controller = new AbortController()
+      onCleanup(() => { current = false; controller.abort() })
+      const canCommit = () => !stopped && current && toValue(key) === nextKey
+
+      state.value = { status: 'loading', key: nextKey }
+      if (!canCommit()) return
+      try {
+        const data = await load(nextKey, controller.signal)
+        if (canCommit()) state.value = { status: 'success', key: nextKey, data }
+      } catch (error: unknown) {
+        if (canCommit()) state.value = { status: 'error', key: nextKey, error }
+      }
+    }, { immediate: true })
+    // A synchronous loader can stop the owner before watch returns its handle.
+    if (stopped) stopWatching()
+  }
+
   return { state: shallowReadonly(state), stop }
 }
 ```
@@ -160,10 +171,15 @@ A discriminated state distinguishes even a rejection with an undefined
 reason from success and removes the independently writable loading flag.
 Stopping is terminal and idempotent: it invalidates work, stops watching,
 and exposes a stopped state without retaining the result. Scope disposal
-also stops the loader; outside an owned scope, the caller must invoke stop.
-The returned shallow readonly ref prevents replacing the state through
-that view; the contained record is not a deep immutable copy. Treat it
-as a snapshot unless a separate shared mutation contract is intended.
+also stops the loader; register disposal before invoking caller-controlled work
+that can synchronously end the owner. A stopped owner must not start new work.
+Outside an owned scope, the caller must invoke stop.
+The returned shallow readonly ref prevents replacing its value through that view.
+The state envelope and record fields are readonly in TypeScript, not frozen at
+runtime. The loader must return a snapshot it will not mutate after resolution;
+consumers must not mutate the snapshot, directly or through an alias. Nested
+writes are not tracked by this shallow ref. Use an explicitly owned reactive
+draft or another documented sharing contract when editing is required.
 Do not add a restart/reset operation unless a real consumer needs one.
 Account for the default watcher's batched scheduling: cleanup invalidates an old
 run when the replacement job executes. The key check also rejects a result

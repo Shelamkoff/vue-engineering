@@ -137,3 +137,40 @@ test('synchronous load failures are represented as errors', t => {
   const f = scope.run(() => useRecord('A', () => { throw error }))
   assert.deepEqual(f.state.value, { status: 'error', key: 'A', error })
 })
+
+test('initial synchronous disposal is observed before watch returns its handle', async t => {
+  const scope = effectScope()
+  t.after(() => scope.stop())
+  const key = ref('A')
+  const task = deferred()
+  let signal
+  let calls = 0
+  const f = scope.run(() => useRecord(key, (_id, requestSignal) => {
+    calls++
+    signal = requestSignal
+    scope.stop()
+    return task.promise
+  }))
+  assert.equal(signal.aborted, true)
+  assert.deepEqual(f.state.value, { status: 'stopped' })
+  task.resolve(record('A'))
+  key.value = 'B'
+  await settle()
+  assert.equal(calls, 1)
+  assert.deepEqual(f.state.value, { status: 'stopped' })
+})
+
+test('a scope stopped during its setup cannot start a new loader', t => {
+  const scope = effectScope()
+  t.after(() => scope.stop())
+  let calls = 0
+  const f = scope.run(() => {
+    scope.stop()
+    return useRecord('A', async id => {
+      calls++
+      return record(id)
+    })
+  })
+  assert.equal(calls, 0)
+  assert.deepEqual(f.state.value, { status: 'stopped' })
+})
