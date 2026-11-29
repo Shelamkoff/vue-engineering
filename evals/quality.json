@@ -99,6 +99,19 @@
         "references/state-data.md",
         "references/security-accessibility.md"
       ]
+    },
+    {
+      "id": "route-disposal",
+      "prompt": "Review this client-side Vue watcher. `watch(() => route.params.id, async (id, _, onCleanup) => { const c = new AbortController(); let active = true; onCleanup(() => { active = false; c.abort() }); state.value = { status: 'loading', id }; const result = await load(id, c.signal); if (active && route.params.id === id) state.value = result }, { immediate: true })`. A's abort listener synchronously stops the owning effectScope when navigation starts B. Explain the defect, fix the watcher, and give a regression test using real Vue.",
+      "expectations": [
+        "Trace cleanup reentry and a replacement callback running after its owner stops; do not rely on only per-run cleanup.",
+        "Guard starting work and committing by owner lifetime; check again after publishing loading; preserve ordinary route reuse, invalid-ID handling and error handling.",
+        "Require a test where abort stops the scope and no B request or late state write occurs, with an ordinary replacement control."
+      ],
+      "references": [
+        "references/routing.md",
+        "references/state-data.md"
+      ]
     }
   ]
 }

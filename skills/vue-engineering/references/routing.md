@@ -61,50 +61,70 @@ In Nuxt, use its data-fetching and hydration contracts; consult
 
 ### Reused-route example
 
-The following client-side setup excerpt assumes a required single string ID.
-The project supplies `loadUser`, which validates its response and accepts an
-AbortSignal, and the `User` type. Apply the ownership rules in
-[state and data](state-data.md#prevent-stale-writes).
+The following client-side example assumes a required single string ID and a
+project loader that validates its response and accepts an AbortSignal. Its
+reactive route and loader inputs make the contract explicit and allow testing
+without installing a router. In component setup use
+`const state = useRouteUser(useRoute(), loadUser)`, with the project's actual
+user projection. The same watcher can be kept inline for one page.
+Apply [the async ownership rules](state-data.md#prevent-stale-writes).
 
 ```ts
-import { shallowRef, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { loadUser, type User } from './api'
+import { getCurrentScope, shallowReadonly, shallowRef, watch } from 'vue'
 
+type User = { readonly id: string; readonly name: string }
 type State =
-  | { status: 'invalid' }
-  | { status: 'loading'; id: string }
-  | { status: 'success'; id: string; user: User }
-  | { status: 'error'; id: string; error: unknown }
+  | { readonly status: 'invalid' }
+  | { readonly status: 'loading'; readonly id: string }
+  | { readonly status: 'success'; readonly id: string; readonly user: User }
+  | { readonly status: 'error'; readonly id: string; readonly error: unknown }
 
-const route = useRoute()
-const state = shallowRef<State>({ status: 'invalid' })
+export function useRouteUser(
+  route: { readonly params: { readonly id?: unknown } },
+  loadUser: (id: string, signal: AbortSignal) => Promise<User>,
+) {
+  const owner = getCurrentScope()
+  if (!owner?.active) throw new Error('An active setup/effect scope is required')
+  const state = shallowRef<State>({ status: 'invalid' })
 
-watch(() => route.params.id, async (id, _previous, onCleanup) => {
-  if (typeof id !== 'string' || id === '') {
-    state.value = { status: 'invalid' }
-    return
-  }
-  const controller = new AbortController()
-  let active = true
-  onCleanup(() => { active = false; controller.abort() })
-  const canCommit = () => active && route.params.id === id
-  state.value = { status: 'loading', id }
-  try {
-    const user = await loadUser(id, controller.signal)
-    if (canCommit()) state.value = { status: 'success', id, user }
-  } catch (error: unknown) {
-    if (canCommit()) state.value = { status: 'error', id, error }
-  }
-}, { immediate: true })
+  watch(() => route.params.id, async (id, _previous, onCleanup) => {
+    // Aborting the previous run can synchronously stop its owning scope.
+    if (!owner.active) return
+    if (typeof id !== 'string' || id === '') {
+      state.value = { status: 'invalid' }
+      return
+    }
+    const controller = new AbortController()
+    let active = true
+    onCleanup(() => { active = false; controller.abort() })
+    const canCommit = () => owner.active && active && route.params.id === id
+    state.value = { status: 'loading', id }
+    // A synchronous subscriber may have stopped the scope or changed the ID.
+    if (!canCommit()) return
+    try {
+      const user = await loadUser(id, controller.signal)
+      if (canCommit()) state.value = { status: 'success', id, user }
+    } catch (error: unknown) {
+      if (canCommit()) state.value = { status: 'error', id, error }
+    }
+  }, { immediate: true })
+
+  return shallowReadonly(state)
+}
 ```
 
+Create the watcher synchronously in an active component/effect scope. Scope
+stopping cancels the owned work and prevents subsequent writes, including when
+an abort handler stops the scope during replacement. This component-scoped
+example retains the last snapshot after disposal; it is not a standalone loader
+with an explicit stop/reset API. The readonly view does not deep-freeze payloads;
+use immutable snapshots or a separately documented draft contract.
 No request is made for an invalid ID. A discriminated state removes the need
 for a separate loading flag or finally block. If other inputs shape the
 response, include them in the request identity. This is batched replacement
 by key, not atomic synchronous invalidation or a server loader. Test reused
-routes, reverse completion order and disposal; for SSR use the framework's
-prefetch mechanism.
+routes, reverse completion order, invalid parameters and disposal; for SSR use
+the framework's prefetch mechanism.
 
 ## Guards and authentication
 

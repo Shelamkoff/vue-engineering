@@ -22,6 +22,7 @@ async function example(file, signature, moduleName) {
 }
 
 const { useRecord } = await example('state-data.md', 'export function useRecord(', 'record')
+const { useRouteUser } = await example('routing.md', 'export function useRouteUser(', 'route')
 const { decodeUserSummary } = await example('typescript.md', 'export function decodeUserSummary(', 'decode')
 
 function deferred() {
@@ -173,4 +174,102 @@ test('a scope stopped during its setup cannot start a new loader', t => {
   })
   assert.equal(calls, 0)
   assert.deepEqual(f.state.value, { status: 'stopped' })
+})
+
+// The route object has the reactive params contract; Vue Router navigation
+// itself is not under test here. The watcher is the unmodified Markdown example.
+function routeFixture(t, options = {}) {
+  const scope = effectScope()
+  t.after(() => scope.stop())
+  const id = ref(options.initial === undefined ? 'A' : options.initial)
+  const route = { params: { get id() { return id.value } } }
+  const calls = []
+  const state = scope.run(() => useRouteUser(route, (key, signal) => {
+    const task = deferred()
+    calls.push({ key, signal, ...task })
+    if (options.stopOnAbort && key === 'A') {
+      signal.addEventListener('abort', () => scope.stop(), { once: true })
+    }
+    return task.promise
+  }))
+  return { scope, id, calls, state }
+}
+
+const user = id => ({ id, name: 'User ' + id })
+
+test('route replacement resolves the new user and rejects a late old success', async t => {
+  const f = routeFixture(t)
+  assert.deepEqual(f.state.value, { status: 'loading', id: 'A' })
+  f.id.value = 'B'
+  await nextTick()
+  assert.equal(f.calls[0].signal.aborted, true)
+  f.calls[1].resolve(user('B'))
+  await settle()
+  f.calls[0].resolve(user('A'))
+  await settle()
+  assert.deepEqual(f.state.value, { status: 'success', id: 'B', user: user('B') })
+})
+
+test('aborting the old route may stop the scope before the replacement callback', async t => {
+  const f = routeFixture(t, { stopOnAbort: true })
+  f.id.value = 'B'
+  await nextTick()
+  assert.equal(f.scope.active, false)
+  assert.equal(f.calls[0].signal.aborted, true)
+  assert.deepEqual(f.calls.map(call => call.key), ['A'])
+  const stoppedSnapshot = f.state.value
+  f.calls[0].resolve(user('A'))
+  await settle()
+  assert.equal(f.state.value, stoppedSnapshot)
+})
+
+test('a synchronous observer can stop the owner when loading is published', async t => {
+  const f = routeFixture(t)
+  const unwatch = watch(f.state, value => {
+    if (value.status === 'loading' && value.id === 'B') f.scope.stop()
+  }, { flush: 'sync' })
+  t.after(unwatch)
+  f.id.value = 'B'
+  await nextTick()
+  assert.equal(f.scope.active, false)
+  assert.deepEqual(f.calls.map(call => call.key), ['A'])
+  const snapshot = f.state.value
+  f.calls[0].reject(new Error('obsolete'))
+  await settle()
+  assert.equal(f.state.value, snapshot)
+})
+
+test('invalid route parameters do not start a request and stale errors cannot replace invalid state', async t => {
+  const f = routeFixture(t)
+  f.id.value = ['ambiguous', 'id']
+  await nextTick()
+  assert.equal(f.calls[0].signal.aborted, true)
+  f.calls[0].reject(new Error('obsolete'))
+  await settle()
+  assert.deepEqual(f.calls.map(call => call.key), ['A'])
+  assert.deepEqual(f.state.value, { status: 'invalid' })
+  f.id.value = 'B'
+  await nextTick()
+  f.calls[1].reject(undefined)
+  await settle()
+  assert.deepEqual(f.state.value, { status: 'error', id: 'B', error: undefined })
+})
+
+test('initially invalid route can recover; disposal prevents late writes', async t => {
+  const f = routeFixture(t, { initial: '' })
+  assert.deepEqual(f.state.value, { status: 'invalid' })
+  assert.equal(f.calls.length, 0)
+  f.id.value = 'A'
+  await nextTick()
+  assert.equal(f.calls.length, 1)
+  f.scope.stop()
+  const snapshot = f.state.value
+  f.calls[0].resolve(user('A'))
+  await settle()
+  assert.equal(f.calls[0].signal.aborted, true)
+  assert.equal(f.state.value, snapshot)
+})
+
+test('route loader refuses creation without an active scope', () => {
+  assert.throws(() => useRouteUser({ params: { id: 'A' } }, async id => user(id)), /active setup/)
 })
