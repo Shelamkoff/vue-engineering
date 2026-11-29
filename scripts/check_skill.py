@@ -39,6 +39,71 @@ def anchors(path):
     return result
 
 
+def validate_datasets(root, skill):
+    """Validate the repository's eval case format, not its model outcomes."""
+    errors = []
+    ref_root = (skill / 'references').resolve()
+
+    def nonempty(value):
+        return isinstance(value, str) and bool(value.strip())
+
+    for filename in ('activation.json', 'quality.json'):
+        try:
+            dataset = json.loads((root / 'evals' / filename).read_text(encoding='utf-8'))
+        except (OSError, ValueError) as exc:
+            errors.append(f'{filename}: {exc}')
+            continue
+        if not isinstance(dataset, dict) or dataset.get('skill_name') != NAME:
+            errors.append(f'{filename}: invalid skill identity')
+            continue
+        if not nonempty(dataset.get('status')):
+            errors.append(f'{filename}: missing evaluation status')
+        cases = dataset.get('cases')
+        if not isinstance(cases, list) or not cases:
+            errors.append(f'{filename}: expected nonempty case list')
+            continue
+        seen = set()
+        for index, case in enumerate(cases, 1):
+            prefix = f'{filename} case {index}'
+            if not isinstance(case, dict):
+                errors.append(f'{prefix}: expected object')
+                continue
+            if filename == 'activation.json':
+                key = case.get('query')
+                if type(case.get('should_trigger')) is not bool:
+                    errors.append(f'{prefix}: should_trigger must be boolean')
+                if 'references' not in case:
+                    errors.append(f'{prefix}: missing references list')
+                if case.get('should_trigger') is False and case.get('references'):
+                    errors.append(f'{prefix}: negative activation cannot require references')
+            else:
+                key = case.get('id')
+                if not nonempty(case.get('prompt')):
+                    errors.append(f'{prefix}: missing prompt')
+                expectations = case.get('expectations')
+                if (not isinstance(expectations, list) or not expectations
+                        or not all(nonempty(x) for x in expectations)):
+                    errors.append(f'{prefix}: expected nonempty text expectations')
+            if not nonempty(key):
+                errors.append(f'{prefix}: missing query or ID')
+            elif key.strip() in seen:
+                errors.append(f'{prefix}: duplicate query or ID')
+            else:
+                seen.add(key.strip())
+            refs = case.get('references', [])
+            if not isinstance(refs, list) or not all(nonempty(x) for x in refs):
+                errors.append(f'{prefix}: invalid references list')
+                continue
+            if len(refs) != len(set(refs)):
+                errors.append(f'{prefix}: duplicate reference')
+            for ref in refs:
+                dest = (skill / ref).resolve()
+                if (not ref.startswith('references/') or not dest.is_relative_to(ref_root)
+                        or dest.suffix != '.md' or not dest.is_file()):
+                    errors.append(f'{prefix}: invalid reference {ref}')
+    return errors
+
+
 def main():
     errors = []
     def require(condition, message):
@@ -65,10 +130,11 @@ def main():
     require('$'+NAME in interface['default_prompt'], 'incorrect agent invocation')
     require(25 <= len(interface['short_description']) <= 64, 'short description length')
     for key in ('icon_small', 'icon_large'):
-        icon = SKILL / interface[key]
+        icon = (SKILL / interface[key]).resolve()
         require(icon.is_relative_to(SKILL) and icon.is_file(), 'missing icon: '+key)
         ElementTree.parse(icon)
     internal = 0
+    entry_targets = set()
     external = Counter()
     files = [ROOT/'README.md', *sorted(SKILL.rglob('*.md'))]
     for path in files:
@@ -89,6 +155,8 @@ def main():
                     continue
                 dest = (path.parent / unquote(u.path)).resolve() if u.path else path.resolve()
                 internal += 1
+                if path == entry:
+                    entry_targets.add(dest)
                 require(dest.is_file(), f'{path.name}: missing {href}')
                 require(not path.is_relative_to(SKILL) or dest.is_relative_to(SKILL), f'{path.name}: link leaves skill {href}')
                 if u.fragment and dest.suffix == '.md' and dest.is_file():
@@ -96,13 +164,8 @@ def main():
     require(all(n == 1 for n in external.values()), 'duplicated external URLs inside skill')
     refs = sorted((SKILL/'references').glob('*.md'))
     for path in refs:
-        require(f'references/{path.name}' in entry_text, 'unindexed: '+path.name)
-    for filename in ('activation.json','quality.json'):
-        dataset = json.loads((ROOT/'evals'/filename).read_text(encoding='utf-8'))
-        require(dataset['skill_name'] == NAME and bool(dataset['cases']), 'invalid dataset '+filename)
-        for case in dataset['cases']:
-            for ref in case.get('references', []):
-                require((SKILL/ref).is_file(), 'missing evaluation reference: '+ref)
+        require(path.resolve() in entry_targets, 'unlinked reference: '+path.name)
+    errors.extend(validate_datasets(ROOT, SKILL))
     if errors:
         print('\n'.join(errors), file=sys.stderr)
         return 1

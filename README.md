@@ -42,7 +42,7 @@ This revision is based on the original `vue-typescript-engineering` archive, wit
 
 ## Verification and maintenance
 
-Run `python3 scripts/check_skill.py` after installing its tooling-only requirements with `python3 -m pip install -r scripts/requirements.txt`. Run actual activation and quality evaluations against supported agents and test examples in compatible Vue tooling before claiming model/runtime validation. The source index contains version gates rather than a fixed latest patch. The evaluation datasets are outside the installable skill directory.
+Run `python3 scripts/check_skill.py` after installing its tooling-only requirements with `python3 -m pip install -r scripts/requirements.txt`. Run actual activation and quality evaluations against supported agents and test examples in compatible Vue tooling before claiming model/runtime validation. The source index contains version gates rather than a fixed latest patch. The evaluation datasets are outside the installable skill directory. Run the validator's own regression checks with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 Run the documentation-example regression suite with real Vue, using Node.js
 22.20 or later. The test fixture lives outside the installed skill. From the
