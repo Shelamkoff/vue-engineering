@@ -1,0 +1,87 @@
+{
+  "skill_name": "vue-engineering",
+  "status": "not executed against a model",
+  "cases": [
+    {
+      "id": "async-route",
+      "prompt": "Review a watcher that assigns a user from an async load and clears loading in finally whenever route.params.id changes.",
+      "expectations": [
+        "Identify late success, late error and stale finally as separate risks.",
+        "Register cleanup before await and enforce commit authority; test ignored abort and out-of-order completion.",
+        "Do not present transport abort alone as sufficient."
+      ]
+    },
+    {
+      "id": "pinia",
+      "prompt": "Design a selection setup store with reset and derived count.",
+      "expectations": [
+        "Expose required Pinia state for SSR/devtools/plugins.",
+        "Use one owner for selection; derive count.",
+        "State public mutation semantics rather than falsely claim private refs."
+      ]
+    },
+    {
+      "id": "controlled-input",
+      "prompt": "Review defineModel<string>({ default: '' }) where the parent value can be undefined.",
+      "expectations": [
+        "Identify child default desynchronization risk and clarify model contract.",
+        "Show parent-initialized or explicitly supported uncontrolled behavior.",
+        "Respect Vue version gate."
+      ]
+    },
+    {
+      "id": "ssr",
+      "prompt": "A global ref stores authenticated user data during server rendering. A public immutable configuration object is also shared.",
+      "expectations": [
+        "Trace request lifetime; verify two overlapping identities.",
+        "Distinguish mutable user state from valid public immutable sharing.",
+        "Consider HTML/payload/cache headers independently."
+      ]
+    },
+    {
+      "id": "architecture",
+      "prompt": "Plan a small Vue CRUD app with two screens, then contrast with a large modular marketplace.",
+      "expectations": [
+        "Recommend simplest sufficient structure for each.",
+        "Explain tradeoffs and dependency rules, not mandatory clean architecture or FSD.",
+        "Provide representative flow and evolution criteria."
+      ]
+    },
+    {
+      "id": "false-positive",
+      "prompt": "A Vue 3 Options API component works, has tests, and uses a simple boolean prop and public DTO.",
+      "expectations": [
+        "Do not label Options API or boolean/public DTO a defect by itself.",
+        "Assess actual contract and user requirement.",
+        "Avoid gratuitous migration."
+      ]
+    },
+    {
+      "id": "security",
+      "prompt": "A Vue page hides the delete button for unauthorized users and renders user HTML via v-html.",
+      "expectations": [
+        "Backend authorization required independently.",
+        "Investigate input trust and appropriate sanitization.",
+        "Do not assert a hidden control or HttpOnly cookie proves security."
+      ]
+    },
+    {
+      "id": "vapor",
+      "prompt": "A blog says Vue Vapor is stable and 10x faster; should we switch the library?",
+      "expectations": [
+        "Check official release and exact compatibility.",
+        "Require representative performance and behavioral measurements.",
+        "No forced prerelease or universal gain claim."
+      ]
+    },
+    {
+      "id": "validation",
+      "prompt": "A successful vue-tsc and Vite build are the only checks after a change to an SSR dialog.",
+      "expectations": [
+        "Distinguish compile/build from runtime and accessibility checks.",
+        "Require relevant hydration, focus and lifecycle tests.",
+        "Report unexecuted checks."
+      ]
+    }
+  ]
+}

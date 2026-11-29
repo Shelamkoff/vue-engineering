@@ -1,0 +1,119 @@
+{
+  "skill_name": "vue-engineering",
+  "status": "not executed against a model",
+  "cases": [
+    {
+      "query": "Fix the stale response after switching route.params.id in this .vue file.",
+      "should_trigger": true,
+      "references": [
+        "routing.md",
+        "state-data.md"
+      ]
+    },
+    {
+      "query": "Спроектируй архитектуру нового приложения Vue 3 на TypeScript.",
+      "should_trigger": true,
+      "references": [
+        "architecture.md"
+      ]
+    },
+    {
+      "query": "Проверь setup-store: при смене аккаунта видны прошлые данные.",
+      "should_trigger": true,
+      "references": [
+        "state-data.md",
+        "ssr-nuxt.md"
+      ]
+    },
+    {
+      "query": "Can we replace modelValue and update:modelValue with defineModel?",
+      "should_trigger": true,
+      "references": [
+        "components-composables.md",
+        "sources.md"
+      ]
+    },
+    {
+      "query": "Fix vue-tsc errors in a generic component.",
+      "should_trigger": true,
+      "references": [
+        "typescript.md"
+      ]
+    },
+    {
+      "query": "Nuxt SSR returns previous tenant's HTML when requests overlap.",
+      "should_trigger": true,
+      "references": [
+        "ssr-nuxt.md"
+      ]
+    },
+    {
+      "query": "Review performance of a virtualized Vue carousel.",
+      "should_trigger": true,
+      "references": [
+        "performance.md",
+        "component-libraries.md"
+      ]
+    },
+    {
+      "query": "Write Vitest and Vue Test Utils regressions for our picker.",
+      "should_trigger": true,
+      "references": [
+        "testing.md",
+        "component-libraries.md"
+      ]
+    },
+    {
+      "query": "Is Vapor Mode suitable for production in this Vue 3.5 project?",
+      "should_trigger": true,
+      "references": [
+        "performance.md",
+        "sources.md"
+      ]
+    },
+    {
+      "query": "Migrate this Options API JavaScript component to script setup with TS.",
+      "should_trigger": true,
+      "references": [
+        "migration.md",
+        "components-composables.md",
+        "typescript.md"
+      ]
+    },
+    {
+      "query": "Can you remove this unnecessary repository interface from a Vue feature?",
+      "should_trigger": true,
+      "references": [
+        "architecture.md"
+      ]
+    },
+    {
+      "query": "Audit keyboard/focus behavior in our Vue dialog.",
+      "should_trigger": true,
+      "references": [
+        "security-accessibility.md",
+        "component-libraries.md"
+      ]
+    },
+    {
+      "query": "Add a Node.js TypeScript Express route; no Vue or browser app involved.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Suggest better colors for this static screenshot, no implementation needed.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Design SQL indexes for a PHP backend unrelated to the Vue client.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Refactor a Kotlin Android ViewModel without Vue.",
+      "should_trigger": false,
+      "references": []
+    }
+  ]
+}
