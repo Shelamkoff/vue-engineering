@@ -122,6 +122,8 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 ### State and data
 
 - [Fetch behavior](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [Fetch request redirect mode](https://developer.mozilla.org/en-US/docs/Web/API/Request/redirect)
+- [OWASP server-side request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [TanStack Vue query invalidation](https://tanstack.com/query/latest/docs/framework/vue/guides/query-invalidation)
 - [TanStack Vue placeholder data](https://tanstack.com/query/latest/docs/framework/vue/guides/placeholder-query-data)
 - [TanStack Vue disabling queries](https://tanstack.com/query/latest/docs/framework/vue/guides/disabling-queries)

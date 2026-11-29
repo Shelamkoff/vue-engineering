@@ -120,6 +120,11 @@ Distinguish initial pending state from background refresh where the UI needs bot
 
 Use the documented request-aware mechanism when server fetching needs incoming cookies or headers.
 Forward only appropriate headers to the intended destination; do not copy all headers to arbitrary origins.
+For credential-bearing SSR fetches, follow the
+[redirect policy](security-accessibility.md#constrain-credential-bearing-redirects).
+Check the installed `$fetch`/ofetch, Fetch or custom server client's redirect
+behavior and option forwarding; an allowed base URL is not sufficient. Do not
+assume the server transport has a browser's CORS or cookie protections.
 Avoid sharing request credentials through cached or globally configured transport state.
 Check response cookies separately from incoming credentials. Nuxt data fetching does
 not automatically relay an internal SSR response's `Set-Cookie` to the browser.

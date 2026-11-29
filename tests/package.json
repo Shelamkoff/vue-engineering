@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --test examples.test.mjs session-cache.test.mjs",
+    "test": "node --experimental-strip-types --test examples.test.mjs redirects.test.mjs session-cache.test.mjs",
     "test:vue": "node --experimental-strip-types --test examples.test.mjs",
+    "test:redirects": "node --test redirects.test.mjs",
     "test:cache": "node --test session-cache.test.mjs"
   },
   "devDependencies": {

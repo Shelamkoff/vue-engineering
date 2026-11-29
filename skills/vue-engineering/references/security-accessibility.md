@@ -38,11 +38,36 @@ the user's session. Use the backend's cookie, origin and CSRF policy together.
 Attach credentials or CSRF tokens only to explicitly trusted destinations, checking
 the resolved URL. Never forward them to arbitrary URLs through a generic wrapper.
 Handle expiry/logout without retry loops or reuse of the previous user's caches.
+Follow the [authorization-context transition rules](state-data.md#change-the-authorization-context-safely).
 
 Do not place secrets in bundled client configuration. In Vite, `VITE_*` variables
 are exposed to client code. Distinguish public identifiers from confidential keys.
 For SSR stores, query caches and credential-bearing clients follow
 [request isolation](ssr-nuxt.md#isolate-request-owned-state).
+
+## Constrain credential-bearing redirects
+
+Validate the actual resolved destination before sending credentials, including
+custom authentication/CSRF headers and sensitive bodies. An allowed initial URL
+does not authorize its redirects. A client can strip Authorization and Cookie
+on a cross-origin redirect yet forward other sensitive headers. Checking the
+final response URL is too late to prevent disclosure.
+
+For a request that must not redirect, disable automatic following before the
+request (for Fetch, `redirect: 'error'`). If redirects are required, use a
+transport that exposes the redirect before following it. Bound the chain and
+re-evaluate each resolved Location against the protocol, exact origin and
+endpoint policy. Rebuild headers and body for the next authorized request;
+never replay credentials or sensitive bodies to an unauthorized destination.
+Account for status-specific method/body changes, credential scope and SSRF
+network restrictions when server-side destinations are influenced by input.
+Browser Fetch manual mode can expose an opaque redirect; do not claim that
+browser code can always inspect Location. Prefer an authorized fixed endpoint
+or a trusted server-mediated flow when inspection is unavailable.
+Test a legitimate direct request, a permitted redirect if supported, a denied
+cross-origin/downgrade redirect, and a redirect to an unauthorized endpoint on
+the same origin. Inspect the receiving endpoint's headers and body, not just
+the originating client's error or final URL.
 
 ## Preserve semantic controls
 

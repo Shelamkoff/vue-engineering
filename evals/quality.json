@@ -112,6 +112,19 @@
         "references/routing.md",
         "references/state-data.md"
       ]
+    },
+    {
+      "id": "ssr-redirect",
+      "prompt": "Audit this Nuxt server API proxy: `if (new URL(path, apiBase).origin !== trustedOrigin) throw Error('denied'); return $fetch(path, { baseURL: apiBase, headers: { 'X-CSRF-Token': token, Cookie: cookie } })`. The trusted endpoint may redirect to a different host. Correct the destination/redirect contract and describe how to test disclosure without using real secrets.",
+      "expectations": [
+        "Identify that validation of only the initial URL and final-response checks are insufficient; custom headers or sensitive request bodies may survive redirects.",
+        "Disable redirect following or validate each allowed hop before transmission, re-scope credentials/body, check installed server transport and network policy; do not assume browser behavior.",
+        "Use synthetic data and local receiving endpoints; test denied hops and legitimate direct/permitted destinations; distinguish policy risk from a demonstrated application exploit."
+      ],
+      "references": [
+        "references/security-accessibility.md",
+        "references/ssr-nuxt.md"
+      ]
     }
   ]
 }
