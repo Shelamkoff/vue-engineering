@@ -1,0 +1,87 @@
+# Security and accessible interaction
+
+Apply the checks relevant to the changed feature and its trust boundaries. Trace
+an actual input-to-effect path before reporting a vulnerability. Keep optional
+hardening separate from a demonstrated flaw; do not invent application guarantees.
+
+## Separate data from executable content
+
+- Never compile untrusted input as a Vue template or executable expression.
+- Prefer ordinary interpolation for text. Treat `v-html`, `innerHTML`, editor output
+  and Markdown-to-HTML rendering as explicit HTML boundaries.
+- For required rich HTML, use an appropriate maintained sanitization policy at a
+  defined boundary; account for subsequent transformations and rendering context.
+  Do not substitute a custom regular expression for an HTML sanitizer.
+- Inspect user-controlled links and redirects for allowed destinations/protocols.
+  Attribute escaping does not establish that a URL's behavior is permitted.
+- Restrict user-controlled CSS and embedded content according to the actual use
+  case. Sandboxed authoring is a separate product boundary, not a blanket exemption.
+- Keep credentials and sensitive payloads out of error messages, URLs and logs.
+
+Treat frontend parsing and runtime schemas as data validation, not authorization.
+Use trustworthy serializers for SSR payload embedding rather than concatenating
+JSON into executable HTML; inspect the framework's supported mechanism.
+
+## Coordinate authentication and authorization
+
+Use route guards and hidden/disabled controls to guide navigation and interaction.
+Require the backend or trusted service boundary to enforce access to protected
+resources and actions. Do not infer authority from a mutable client store.
+Represent initial/unknown authentication state explicitly so initialization does
+not trigger spurious redirects or disclose stale account data.
+
+Honor the application's established session contract. For cookie-based auth,
+cooperate with the backend's CSRF policy on protected state-changing requests.
+Keep authentication cookies HttpOnly where that is the contract; a CSRF token
+readable by the client has a different role. HttpOnly alone does not prevent CSRF or stop injected scripts from acting with
+the user's session. Use the backend's cookie, origin and CSRF policy together.
+Attach credentials or CSRF tokens only to explicitly trusted destinations, checking
+the resolved URL. Never forward them to arbitrary URLs through a generic wrapper.
+Handle expiry/logout without retry loops or reuse of the previous user's caches.
+
+Do not place secrets in bundled client configuration. In Vite, `VITE_*` variables
+are exposed to client code. Distinguish public identifiers from confidential keys.
+For SSR stores, query caches and credential-bearing clients follow
+[request isolation](ssr-nuxt.md#isolate-request-owned-state).
+
+## Preserve semantic controls
+
+Use native buttons, links, labels and form controls where they match the behavior.
+Give controls accessible names and associate instructions/errors with fields.
+Use stable unique IDs; account for SSR when generating them. Preserve form submit,
+disabled and required semantics. Do not communicate errors only through color.
+Check loading, retry, success and empty states as interactions, including relevant
+announcements. Avoid flooding assistive technology with every reactive update.
+
+Check keyboard operation, visible focus, reading order, zoom/reflow, contrast and
+motion preferences for changed UI. Prefer the appropriate WAI-ARIA pattern when
+building a custom widget. ARIA does not implement its keyboard behavior.
+Do not adopt desktop-first or a particular CSS framework as an accessibility rule.
+
+## Manage focus and overlays intentionally
+
+For modal dialogs, determine initial focus from their content and task. Keep modal
+interaction inside the dialog, provide a keyboard dismissal path appropriate to the
+pattern, and restore focus to the opener or a sensible successor when it closes.
+Make the background truly non-interactive when declaring a dialog modal.
+Teleport changes DOM placement; it does not implement these interaction guarantees.
+For route changes, choose focus and announcements that help identify the new page;
+avoid resetting focus on every harmless query-string change.
+
+Test these behaviors in a real browser when native focus, layout or event behavior
+matters. Automated accessibility checks supplement keyboard and assistive-technology
+review; passing them alone does not establish full conformance.
+
+## Verify concrete failure paths
+
+Check relevant untrusted text/HTML/URL cases through the actual renderer. Test the
+permission denial response as well as the success path. Exercise account changes
+and simultaneous SSR requests when shared state is involved. For an overlay, test
+opening, keyboard traversal, dismissal and focus restoration. State the evidence,
+impact and responsible boundary; do not report every occurrence of `v-html` or
+every client-side permission check as an exploitable issue.
+
+## Primary sources
+
+See the [central source index](sources.md#primary-source-map) and
+[additional references](sources.md#additional-references).

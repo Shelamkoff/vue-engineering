@@ -1,0 +1,14 @@
+interface:
+  display_name: Vue Engineering
+  short_description: Design, build, and audit robust Vue + TypeScript apps
+  default_prompt: Use $vue-engineering to design, implement, or review
+    this Vue + TypeScript change, verify its public behavior, and explain the tradeoffs.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

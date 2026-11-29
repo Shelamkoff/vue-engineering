@@ -1,0 +1,49 @@
+# Vue Engineering
+
+An [Agent Skill](https://agentskills.io/) for Vue 3, TypeScript, Nuxt, application architecture and published component libraries. It helps agents select proportionate architecture, design public contracts, implement and debug behavior, and verify correctness, performance, security and accessibility. It preserves valid existing conventions and covers new projects and incremental migrations.
+
+## Installation
+
+Install with the [Skills CLI](https://github.com/vercel-labs/skills). Node.js/npm and access to GitHub are required. No separate npm package is needed.
+
+```sh
+npx skills add Shelamkoff/vue-engineering
+```
+
+Choose a specific agent and scope:
+
+```sh
+npx skills add Shelamkoff/vue-engineering --skill vue-engineering -a codex -y
+npx skills add Shelamkoff/vue-engineering --skill vue-engineering -g -a claude-code -y
+npx skills add Shelamkoff/vue-engineering --list
+```
+
+Invoke `$vue-engineering` or ask for a relevant Vue task. For a manual installation, copy the entire `skills/vue-engineering` directory into the appropriate agent's skills directory. Use the current [CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) for agent and scope options.
+
+## Migration from vue-typescript-engineering
+
+This revision is based on the original `vue-typescript-engineering` archive, with the original reference structure preserved. The directory, frontmatter name and agent prompt use `vue-engineering`. If you installed the former name, back up local modifications, install the new skill in the same scope, verify discovery and remove the former installation explicitly to avoid overlapping automatic activation. Do not delete project-specific changes without reviewing them.
+
+## Content
+
+- [Skill entry](skills/vue-engineering/SKILL.md)
+- [New project design](skills/vue-engineering/references/project-design.md)
+- [Architecture and module boundaries](skills/vue-engineering/references/architecture.md)
+- [Components and composables](skills/vue-engineering/references/components-composables.md)
+- [TypeScript contracts](skills/vue-engineering/references/typescript.md)
+- [State and asynchronous data](skills/vue-engineering/references/state-data.md)
+- [Routing](skills/vue-engineering/references/routing.md)
+- [SSR and Nuxt](skills/vue-engineering/references/ssr-nuxt.md)
+- [Testing](skills/vue-engineering/references/testing.md)
+- [Performance](skills/vue-engineering/references/performance.md)
+- [Security and accessibility](skills/vue-engineering/references/security-accessibility.md)
+- [Component libraries](skills/vue-engineering/references/component-libraries.md)
+- [Sources and versions](skills/vue-engineering/references/sources.md)
+
+## Verification and maintenance
+
+Run `python3 scripts/check_skill.py` after installing its tooling-only requirements with `python3 -m pip install -r scripts/requirements.txt`. Run actual activation and quality evaluations against supported agents and test examples in compatible Vue tooling before claiming model/runtime validation. The source index contains version gates rather than a fixed latest patch. The evaluation datasets are outside the installable skill directory.
+
+## License
+
+[MIT](LICENSE).

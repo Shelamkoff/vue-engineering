@@ -1,0 +1,141 @@
+# TypeScript contracts
+
+## Contents
+
+- [Configuration](#configuration)
+- [Boundary types](#boundary-types)
+- [External data](#external-data)
+- [Vue macros and refs](#vue-macros-and-refs)
+- [Errors and async APIs](#errors-and-async-apis)
+- [Verification](#verification)
+- [Primary sources](#primary-sources)
+
+## Configuration
+
+Inspect the installed toolchain and existing scripts first. For a new Vue
+application, start with the compatible official scaffold/`@vue/tsconfig`.
+Keep browser, server, build-tool, and test globals in the appropriate projects.
+Preserve project references rather than collapsing them into one permissive config.
+
+Prefer `strict`. Consider `noUncheckedIndexedAccess` and
+`exactOptionalPropertyTypes` explicitly; neither is implied by `strict`.
+Adopt stronger options deliberately in existing code, with fixes at the owning
+boundary rather than blanket assertions. Do not silently turn off a check.
+
+Use type-only imports/exports for type-only dependencies; preserve required
+runtime imports and side effects. Choose `module`, `moduleResolution`,
+`verbatimModuleSyntax`, and isolated-transpilation settings for the actual
+bundler/runtime and TypeScript version. A TS `paths` alias alone does not make
+the same alias resolvable in every runtime, test runner, or package consumer.
+Do not freeze a bundler's current transformer name into a permanent requirement.
+
+Treat `vue-tsc` or the framework's equivalent SFC-aware check as distinct from
+transpilation. Use the existing script, including its project-reference mode.
+An editor hint, successful Vite build, or passing unit test is not a substitute.
+
+## Boundary types
+
+Specify public contracts where inference would hide meaning or expose internals.
+Let inference handle obvious local values. Choose `type` versus `interface`
+according to unions, augmentation, and composition needs, not a universal ban.
+
+Use discriminated unions when consumers must distinguish materially different
+states or results. Keep genuinely independent flags independent. Do not rebuild
+a query library's state machine solely to use a preferred type pattern.
+
+Use generics to preserve an actual relationship between inputs and outputs.
+Do not add a type parameter that appears nowhere meaningful, or return an
+arbitrary caller-selected `T` through an assertion.
+
+Distinguish absence, invalid data, empty results, cancellation, and failure when
+the consumer reacts differently. Preserve units and domain meaning for money,
+dates, IDs, and pagination. Add a branded/domain type when it protects a useful
+invariant; a type assertion alone does not establish that invariant at runtime.
+
+Avoid `any`, non-null assertions, double assertions, and error suppression as
+repairs for missing reasoning. Allow a narrow interoperability escape hatch
+when its necessity and containment are explicit. Prefer `unknown` for untrusted
+inputs and narrow it before use.
+
+Distinguish TS `readonly` from runtime enforcement, snapshots, and ownership.
+A readonly view may remain live; callers may retain aliases to its data.
+Do not promise deep immutability or isolation from a type annotation alone.
+
+## External data
+
+Identify where API responses, URL input, persisted state, messages, and dynamic
+configuration enter the application. Decide which properties must be checked,
+what happens on malformed data, and who owns that check.
+
+Generated client types and `request<User>()` describe expectations; they do not
+prove the received JSON matches them. Reuse a suitable runtime decoder/schema
+when present. Do not install a validation package for a trivial boundary, or
+duplicate full validation at every internal function.
+
+For TypeScript 4.9+, use a small decoder with an explicit projection contract:
+
+```ts
+export interface UserSummary {
+  id: string
+  label: string
+}
+
+export function decodeUserSummary(input: unknown): UserSummary {
+  if (
+    typeof input !== 'object' || input === null ||
+    !('id' in input) || typeof input.id !== 'string' ||
+    !('label' in input) || typeof input.label !== 'string'
+  ) {
+    throw new TypeError('Invalid user summary')
+  }
+  return { id: input.id, label: input.label }
+}
+```
+
+This decoder intentionally accepts extra fields and returns only the two checked
+strings. It does not validate ID format, nonempty labels, or arbitrary hostile
+objects with getters; extend the contract only when the actual input requires it.
+Choose date, timezone, and numeric conversion rules explicitly in real adapters.
+
+## Vue macros and refs
+
+Use either runtime or type declarations for `defineProps` and `defineEmits`;
+do not combine both declaration forms in one call. Type-to-runtime conversion
+is compiler/AST based, not arbitrary TypeScript evaluation: check supported
+imported, mapped, and conditional types for the installed compiler.
+
+Keep macro declarations within their compiler-supported scope; do not capture
+setup-local runtime values in hoisted declaration options. Imported bindings and
+specific compiler-supported constants have different rules.
+
+Type event payloads and slots that form a public contract. Handle optional props,
+nullable template refs, and missing injections intentionally. A generic
+component's exposed instance can require a different helper from
+`InstanceType<typeof Component>`; verify actual language-tool support.
+
+For mutable defaults, distinguish `withDefaults` factories from native defaults
+in supported reactive props destructuring. Do not mechanically transfer one
+form's rules to the other. Use real consumer examples for complex macro types.
+
+## Errors and async APIs
+
+Narrow caught `unknown` values before reading properties. Preserve relevant
+causes for diagnostics while exposing only the errors the consumer needs.
+Do not leak transport response types through a boundary intended to hide them.
+
+Make promise ownership explicit. Handle or deliberately propagate rejection;
+prefixing a promise with `void` alone does not handle its rejection.
+Use cancellation/result types that match actual guarantees.
+
+## Verification
+
+Run the SFC-aware typecheck and relevant runtime tests separately. For public
+generic types, include representative valid calls and deliberately invalid
+consumer cases. Use `@ts-expect-error` only for a specific expected rejection,
+and verify that the negative fixture actually participates in typechecking.
+Do not publish types that pass only because the consumer uses `skipLibCheck`.
+
+## Primary sources
+
+See the [central source index](sources.md#primary-source-map) and
+[additional references](sources.md#additional-references).

@@ -1,0 +1,117 @@
+{
+  "skill_name": "vue-engineering",
+  "status": "not executed against models",
+  "cases": [
+    {
+      "query": "Fix the lost update in this .vue file when route.params.id changes.",
+      "should_trigger": true,
+      "references": [
+        "references/routing.md",
+        "references/state-data.md"
+      ]
+    },
+    {
+      "query": "Проверь setup-store Pinia и logout.",
+      "should_trigger": true,
+      "references": [
+        "references/state-data.md"
+      ]
+    },
+    {
+      "query": "Design a new Vue 3 app for catalogue and orders.",
+      "should_trigger": true,
+      "references": [
+        "references/project-design.md",
+        "references/architecture.md"
+      ]
+    },
+    {
+      "query": "This generic component fails vue-tsc.",
+      "should_trigger": true,
+      "references": [
+        "references/typescript.md"
+      ]
+    },
+    {
+      "query": "Can we use defineModel here?",
+      "should_trigger": true,
+      "references": [
+        "references/components-composables.md"
+      ]
+    },
+    {
+      "query": "Migrate our Options API JavaScript component to script setup TS.",
+      "should_trigger": true,
+      "references": [
+        "references/components-composables.md",
+        "references/typescript.md"
+      ]
+    },
+    {
+      "query": "Nuxt SSR leaks previous user payload.",
+      "should_trigger": true,
+      "references": [
+        "references/ssr-nuxt.md"
+      ]
+    },
+    {
+      "query": "Compare Feature-Sliced Design and capability modules for our Vue app.",
+      "should_trigger": true,
+      "references": [
+        "references/architecture.md",
+        "references/project-design.md"
+      ]
+    },
+    {
+      "query": "Write Vitest/Vue Test Utils regressions for a Vue picker.",
+      "should_trigger": true,
+      "references": [
+        "references/testing.md",
+        "references/component-libraries.md"
+      ]
+    },
+    {
+      "query": "Should we adopt Vapor Mode in a published Vue library?",
+      "should_trigger": true,
+      "references": [
+        "references/performance.md",
+        "references/sources.md",
+        "references/component-libraries.md"
+      ]
+    },
+    {
+      "query": "Audit keyboard interaction of this Vue modal.",
+      "should_trigger": true,
+      "references": [
+        "references/security-accessibility.md"
+      ]
+    },
+    {
+      "query": "Review Vue package CSS exports and peer ranges.",
+      "should_trigger": true,
+      "references": [
+        "references/component-libraries.md"
+      ]
+    },
+    {
+      "query": "Refactor a TypeScript Node Express handler, unrelated to Vue.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Suggest colors for a static screenshot; no implementation.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Write a Kotlin Android screen with no Vue integration.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Tune indexes for a standalone PHP service.",
+      "should_trigger": false,
+      "references": []
+    }
+  ]
+}

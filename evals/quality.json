@@ -1,0 +1,82 @@
+{
+  "skill_name": "vue-engineering",
+  "status": "not executed against models",
+  "cases": [
+    {
+      "id": "async-route",
+      "prompt": "Review a watcher that writes state from async responses on route param changes.",
+      "expectations": [
+        "Trace stale success, error and finally; distinguish batched scheduling from synchronous invalidation.",
+        "Use cleanup and independent write authority; test reversed order and ignored abort."
+      ]
+    },
+    {
+      "id": "pinia",
+      "prompt": "A Setup Store hides reactive state to enforce private mutation.",
+      "expectations": [
+        "Respect Pinia state registration, SSR/devtools and actual direct write semantics.",
+        "Offer a facade only for a real restricted consumer."
+      ]
+    },
+    {
+      "id": "ssr",
+      "prompt": "A process-level current-user ref and immutable public config are shared during SSR.",
+      "expectations": [
+        "Trace request lifetime, credentials, payload and cache scope; test two identities.",
+        "Do not flag immutable public sharing as a defect by itself."
+      ]
+    },
+    {
+      "id": "architecture",
+      "prompt": "Compare a tiny CRUD Vue app and a large marketplace.",
+      "expectations": [
+        "Choose proportionate architectures and explicit dependency directions; separate rendering/delivery from modularity.",
+        "Give concrete paths, ownership and a representative flow, alternatives and evolution criteria."
+      ]
+    },
+    {
+      "id": "model",
+      "prompt": "A child defineModel has a default while the parent ref is initially undefined.",
+      "expectations": [
+        "Identify desynchronization risk, explain ownership and preserve explicit prop/event compatibility."
+      ]
+    },
+    {
+      "id": "vapor",
+      "prompt": "A blog says Vapor is stable and 10x faster; migrate our library?",
+      "expectations": [
+        "Verify official release status and target compatibility; no unapproved prerelease.",
+        "Require equivalent workload and correctness evidence."
+      ]
+    },
+    {
+      "id": "false-positive",
+      "prompt": "A tested Options API component has a boolean prop and no repository interface.",
+      "expectations": [
+        "Do not require refactor solely for syntax or pattern preference.",
+        "Find actual observable violations before reporting bugs."
+      ]
+    },
+    {
+      "id": "nuxt",
+      "prompt": "Nuxt internal server fetch renews session but the browser retains old cookies.",
+      "expectations": [
+        "Separate incoming credentials from outgoing Set-Cookie and trusted propagation; test subsequent browser request."
+      ]
+    },
+    {
+      "id": "teleport",
+      "prompt": "SSR Teleport content missing from initial HTML.",
+      "expectations": [
+        "Inspect enabled/disabled state, renderer teleports, actual target configuration and hydration."
+      ]
+    },
+    {
+      "id": "typecheck",
+      "prompt": "Vite builds successfully but Vue component declarations fail in a consumer.",
+      "expectations": [
+        "Run SFC-aware type checks and packed-artifact consumer test; do not equate build with type safety."
+      ]
+    }
+  ]
+}

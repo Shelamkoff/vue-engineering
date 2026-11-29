@@ -1,0 +1,184 @@
+# State ownership and asynchronous data
+
+
+## Classify before selecting a library
+
+| State | Usual owner | Decision |
+|---|---|---|
+| Local interaction | Component or local composable | Keep it local while ownership and lifetime are local. |
+| Shareable page selection | URL/router | Use when refresh, links, or browser history should reproduce it. |
+| Shared client workflow | Store or bounded provided context | Specify consumers and reset/disposal conditions. |
+| Remote data | Data loader or query cache | Add caching infrastructure for actual freshness/deduplication needs. |
+| Derived result | Computed value or pure calculation | Avoid another synchronized writable copy. |
+| Unsaved edits | Explicit draft | Define initialization, reset, submit, and conflict behavior. |
+
+Keep one authoritative owner for each meaning, not necessarily one object for all purposes.
+A server snapshot and an editable draft have different contracts and can legitimately coexist.
+Choose the project's existing suitable solution before introducing another state library.
+Do not require Pinia or a query library for a single isolated request.
+Do not label server data in a store as inherently incorrect; evaluate its cache behavior and cost.
+Avoid mirroring query results into a store without a distinct reason and synchronization policy.
+
+## Use Pinia without breaking its contract
+
+Choose Setup or Options stores according to the project and required behavior.
+Give each store a stable, unique identity and a cohesive responsibility.
+Return the store's state properties from a Setup Store so Pinia can track and hydrate them.
+Do not hide those properties or wrap them in readonly merely to imitate a private domain object.
+Keep injected dependencies and route objects out of the store's own returned state.
+Use a module facade if consumers need a narrower public capability surface.
+Treat action-based mutation as a project contract when required; Pinia itself permits direct writes.
+
+Use `storeToRefs(store)` when destructuring reactive state and getters.
+Destructure actions directly when convenient; do not pass actions through `storeToRefs`.
+Keep computed getters derived and free of mutation effects.
+Define how logout, account changes, workflow completion, and test teardown reset state.
+Use the correct Pinia instance outside component setup, especially with SSR or multiple apps.
+Do not rely on whichever globally active instance happened to be installed most recently.
+
+### Setup Store example
+
+```ts
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+
+export const useSelectionStore = defineStore('selection', () => {
+  const ids = ref<string[]>([])
+  const count = computed(() => ids.value.length)
+
+  function toggle(id: string) {
+    ids.value = ids.value.includes(id)
+      ? ids.value.filter(value => value !== id)
+      : [...ids.value, id]
+  }
+
+  function $reset() {
+    ids.value = []
+  }
+
+  return { ids, count, toggle, $reset }
+})
+```
+
+This store exposes its state to Pinia; `ids` is not private and other callers
+can mutate it. Use `storeToRefs` for reactive destructuring. A separate facade
+is justified only if consumers need a restricted capability. Reset the store
+when its documented owner ends, not after every unrelated navigation.
+
+## Design data access boundaries
+
+Keep HTTP status handling, runtime response validation, and necessary mapping at a clear boundary.
+Reject invalid responses explicitly; do not disguise failures as an empty successful result.
+Handle HTTP status explicitly when using `fetch`, through `response.ok` or the
+endpoint's status contract; rejection is not automatic for HTTP error statuses.
+Add repositories or transport ports when they hide meaningful integration decisions.
+Keep a simple typed API function when an additional abstraction does not improve the contract.
+Pass cancellation signals through intervening layers when the operation supports cancellation.
+Do not turn a shared transport module into a hidden router/store dependency cycle.
+Compose global authentication handling at an appropriate application boundary.
+
+## Preserve request identity
+
+Include all response-shaping inputs in a query key or equivalent request identity.
+Distinguish filters, pagination, locale, account/tenant scope, and resource identifiers as applicable.
+Keep secrets out of keys, logs, and persisted browser caches.
+Normalize route input before constructing requests; define empty and invalid parameter behavior.
+Preserve refs/getters in reactive query options instead of taking an accidental one-time `.value` snapshot.
+For a plain-value input, document whether later changes require an explicit new request.
+Handle initial loading, refreshing, empty results, errors, and retained previous data intentionally.
+
+## Prevent stale writes
+
+Decide whether repeated requests replace, queue, deduplicate, or run independently.
+For replacement semantics, invalidate the previous result before it can update current state.
+Guard success, `catch`, and `finally`: an old failure must not replace a new error state,
+and an old finalizer must not clear the new request's loading indicator.
+Register cleanup before the first `await`; late `onCleanup` registration can miss an earlier invalidation.
+An operation's write authority can be scoped by a generation, a per-run flag,
+keyed ownership, or a library-managed lifecycle. A transport abort alone is not
+proof that an obsolete continuation cannot run.
+Cancel supported work and independently prevent obsolete results from being applied.
+Handle cancellation according to its cause instead of showing every aborted request as a user error.
+
+For Vue 3.3+, use a pattern such as this for a local client loader,
+created in an owned setup/effect scope:
+
+```ts
+import { ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+
+export interface RecordView { id: string; title: string }
+
+export function useRecord(
+  key: MaybeRefOrGetter<string>,
+  load: (key: string, signal: AbortSignal) => Promise<RecordView>,
+) {
+  const data = shallowRef<RecordView>()
+  const error = shallowRef<unknown>()
+  const pending = ref(false)
+  const stop = watch(() => toValue(key), async (nextKey, _previous, onCleanup) => {
+    let current = true
+    const controller = new AbortController()
+    onCleanup(() => { current = false; controller.abort() })
+    const canCommit = () => current && toValue(key) === nextKey
+    data.value = undefined
+    error.value = undefined
+    pending.value = true
+    try {
+      const result = await load(nextKey, controller.signal)
+      if (canCommit()) data.value = result
+    } catch (cause) {
+      if (canCommit()) error.value = cause
+    } finally {
+      if (canCommit()) pending.value = false
+    }
+  }, { immediate: true })
+  return { data, error, pending, stop }
+}
+```
+
+Treat `load` as the response-validation boundary in this example.
+Recognize its policy: clear old data on replacement; stop preserves the last exposed state.
+Add a separate cancel/reset operation if the UI requires that behavior.
+Account for the default watcher's batched scheduling: cleanup invalidates an old
+run when the replacement job executes. The key check also rejects a result
+for a different current key before that job. Already exposed state is not
+reset until the watcher executes; same-tick A-to-B-to-A changes may coalesce
+by key. This pattern does not promise atomic consistency between the key and
+all exposed state or a fresh request for every intermediate transition.
+Specify and test immediate invalidation separately when a consumer requires it;
+do not apply `flush: 'sync'` to every watcher as a blanket correction.
+Use the framework's server data mechanism for SSR rather than copying this local-loader pattern.
+When using a query library, reuse its cancellation and ownership mechanisms instead of duplicating them.
+For TanStack Query, do not assume unmount always cancels the transport; consume its signal deliberately.
+
+## Separate drafts and mutations
+
+Initialize form drafts from validated data using an intentional field mapping or suitable copy.
+Avoid binding a mutable form directly to shared query data when edits must remain unsaved.
+Do not deep-clone every value automatically; preserve required types and identity semantics.
+Define what happens when a background refresh arrives while the user has unsaved edits.
+Map validation errors to fields; preserve unrelated edits after a failed submission.
+Distinguish failure, absence, access denial, conflict, and cancellation where the UI reacts differently.
+
+Do not assume aborting a client request rolls back a server mutation.
+Handle duplicate submissions and out-of-order saves according to the operation's semantics.
+Use backend concurrency/idempotency mechanisms when correctness requires them.
+Make optimistic updates reversible and prevent an old rollback from overwriting newer work.
+Define invalidation or cache updates after success and reconciliation after uncertain outcomes.
+Avoid blanket retries for mutations or permanent errors.
+Check callback lifetime rules before putting essential persistence work in per-call UI callbacks.
+
+## Verify lifetime and cache scope
+
+For SSR stores, clients and cross-request caches apply
+[request isolation](ssr-nuxt.md#isolate-request-owned-state). For any cache,
+establish tenant/principal scope, freshness, eviction, and authorization.
+Invalidate or separate cached data when the authenticated identity changes.
+Persist only data whose sensitivity and expiration policy permit browser persistence.
+Test reversed completion order, old rejection, old finalization, disposal, and identity changes.
+Check that editing a draft leaves the shared source unchanged until the specified commit step.
+
+## Primary sources
+
+See the [central source index](sources.md#primary-source-map) and
+[additional references](sources.md#additional-references).
