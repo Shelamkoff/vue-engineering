@@ -1,5 +1,6 @@
 """Test the conversion contract without invoking an agent or model."""
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
@@ -88,6 +89,44 @@ class ExportTests(TestCase):
         with self.assertRaises(ValueError):
             self.export()
         self.assertFalse(self.output.exists())
+
+    def test_symlink_target_cannot_overwrite_source(self):
+        self.output.mkdir()
+        source = self.root / 'evals' / 'activation.json'
+        original = source.read_bytes()
+        target = self.output / 'case-map.json'
+        try:
+            target.symlink_to(source)
+        except (NotImplementedError, OSError) as error:
+            self.skipTest(f'symlinks unavailable: {error}')
+        with self.assertRaises(ValueError):
+            self.export()
+        self.assertEqual(source.read_bytes(), original)
+        self.assertTrue(target.is_symlink())
+        self.assertEqual(list(self.output.iterdir()), [target])
+
+    def test_hardlink_target_does_not_modify_source(self):
+        self.output.mkdir()
+        source = self.root / 'evals' / 'quality.json'
+        original = source.read_bytes()
+        target = self.output / 'evals.json'
+        try:
+            os.link(source, target)
+        except (NotImplementedError, OSError) as error:
+            self.skipTest(f'hard links unavailable: {error}')
+        self.assertEqual(self.export(), (2, 2))
+        self.assertEqual(source.read_bytes(), original)
+        self.assertFalse(target.samefile(source))
+        self.assertIn('evals', self.read('evals.json'))
+        self.assertEqual(len(list(self.output.iterdir())), 3)
+
+    def test_non_file_target_is_rejected_before_writing(self):
+        self.output.mkdir()
+        target = self.output / 'case-map.json'
+        target.mkdir()
+        with self.assertRaises(ValueError):
+            self.export()
+        self.assertEqual(list(self.output.iterdir()), [target])
 
 
 if __name__ == '__main__':

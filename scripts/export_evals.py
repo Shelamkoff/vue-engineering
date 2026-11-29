@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from check_skill import ROOT, SKILL, validate_datasets
 
@@ -43,9 +44,24 @@ def export_evals(root, skill, output):
         },
     }
     output.mkdir(parents=True, exist_ok=True)
+    for name in files:
+        target = output / name
+        if target.is_symlink() or (target.exists() and not target.is_file()):
+            raise ValueError(f'export target must be a regular file: {target}')
     for name, value in files.items():
-        (output / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n',
-                                   encoding='utf-8')
+        # Replace the directory entry, not the existing inode. In particular,
+        # an existing hard link must not let an export modify a source file.
+        temporary = None
+        try:
+            with NamedTemporaryFile(mode='w', encoding='utf-8', newline='\n',
+                                    dir=output, prefix=f'.{name}.', suffix='.tmp',
+                                    delete=False) as handle:
+                temporary = Path(handle.name)
+                handle.write(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
+            temporary.replace(output / name)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
     return len(triggers), len(evals)
 
 

@@ -16,7 +16,10 @@ The exporter creates `trigger-eval.json` (an array of query/should_trigger
 objects), `evals.json` (quality tasks, integer IDs, expected output and
 expectations) and `case-map.json` (original IDs, reference expectations and
 source status). Export is deterministic for an unchanged dataset and never
-modifies the source cases or claims an evaluation has run.
+modifies the source cases or claims an evaluation has run. Existing output
+files are replaced individually rather than written through existing hard links.
+Symbolic-link and non-file output targets are rejected before writing. The
+export is not a transaction across all three output files.
 
 Formats are based on Anthropic Skill Creator's [schemas](https://github.com/anthropics/skills/blob/main/skills/skill-creator/references/schemas.md)
 and [trigger runner](https://github.com/anthropics/skills/blob/main/skills/skill-creator/scripts/run_eval.py).
