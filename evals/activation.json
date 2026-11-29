@@ -112,6 +112,27 @@
       "query": "Tune indexes for a standalone PHP service.",
       "should_trigger": false,
       "references": []
+    },
+    {
+      "query": "The current project uses Vue 3 and TypeScript. Fix the bug in the selected component: its old request clears loading after a new one starts.",
+      "should_trigger": true,
+      "references": [
+        "references/state-data.md",
+        "references/components-composables.md"
+      ]
+    },
+    {
+      "query": "We are editing a Nuxt app. The user clicks back, but the current filter selection is not restored from the URL.",
+      "should_trigger": true,
+      "references": [
+        "references/routing.md",
+        "references/state-data.md"
+      ]
+    },
+    {
+      "query": "The repository uses Vue only for an unrelated admin panel. Optimize this standalone backend SQL query; do not touch the frontend.",
+      "should_trigger": false,
+      "references": []
     }
   ]
 }

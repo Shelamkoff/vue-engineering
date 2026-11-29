@@ -101,44 +101,70 @@ Cancel supported work and independently prevent obsolete results from being appl
 Handle cancellation according to its cause instead of showing every aborted request as a user error.
 
 For Vue 3.3+, use a pattern such as this for a local client loader,
-created in an owned setup/effect scope:
+created synchronously in an owned setup/effect scope:
 
 ```ts
-import { ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import {
+  getCurrentScope, onScopeDispose, shallowReadonly, shallowRef, toValue,
+  watch, type MaybeRefOrGetter,
+} from 'vue'
 
 export interface RecordView { id: string; title: string }
+
+type RecordState =
+  | { readonly status: 'idle' }
+  | { readonly status: 'loading'; readonly key: string }
+  | { readonly status: 'success'; readonly key: string; readonly data: RecordView }
+  | { readonly status: 'error'; readonly key: string; readonly error: unknown }
+  | { readonly status: 'stopped' }
 
 export function useRecord(
   key: MaybeRefOrGetter<string>,
   load: (key: string, signal: AbortSignal) => Promise<RecordView>,
 ) {
-  const data = shallowRef<RecordView>()
-  const error = shallowRef<unknown>()
-  const pending = ref(false)
-  const stop = watch(() => toValue(key), async (nextKey, _previous, onCleanup) => {
+  const state = shallowRef<RecordState>({ status: 'idle' })
+  let stopped = false
+
+  const stopWatching = watch(() => toValue(key), async (nextKey, _previous, onCleanup) => {
+    if (stopped) return
     let current = true
     const controller = new AbortController()
     onCleanup(() => { current = false; controller.abort() })
-    const canCommit = () => current && toValue(key) === nextKey
-    data.value = undefined
-    error.value = undefined
-    pending.value = true
+    const canCommit = () => !stopped && current && toValue(key) === nextKey
+
+    state.value = { status: 'loading', key: nextKey }
+    if (!canCommit()) return
     try {
-      const result = await load(nextKey, controller.signal)
-      if (canCommit()) data.value = result
-    } catch (cause) {
-      if (canCommit()) error.value = cause
-    } finally {
-      if (canCommit()) pending.value = false
+      const data = await load(nextKey, controller.signal)
+      if (canCommit()) state.value = { status: 'success', key: nextKey, data }
+    } catch (error: unknown) {
+      if (canCommit()) state.value = { status: 'error', key: nextKey, error }
     }
   }, { immediate: true })
-  return { data, error, pending, stop }
+
+  function stop() {
+    if (stopped) return
+    stopped = true
+    stopWatching()
+    state.value = { status: 'stopped' }
+  }
+
+  if (getCurrentScope()) onScopeDispose(stop)
+  return { state: shallowReadonly(state), stop }
 }
 ```
 
-Treat `load` as the response-validation boundary in this example.
-Recognize its policy: clear old data on replacement; stop preserves the last exposed state.
-Add a separate cancel/reset operation if the UI requires that behavior.
+Treat `load` as the response-validation boundary and `key` as a pure
+reactive source. This example clears the previous result on replacement.
+A discriminated state distinguishes even a rejection with an undefined
+reason from success and removes the independently writable loading flag.
+Stopping is terminal and idempotent: it invalidates work, stops watching,
+and exposes a stopped state without retaining the result. Scope disposal
+also stops the loader; outside an owned scope, the caller must invoke stop.
+The returned shallow readonly ref prevents replacing the state through
+that view; the contained record is not a deep immutable copy. Treat it
+as a snapshot unless a separate shared mutation contract is intended.
+Do not add a restart/reset operation unless a real consumer needs one.
 Account for the default watcher's batched scheduling: cleanup invalidates an old
 run when the replacement job executes. The key check also rejects a result
 for a different current key before that job. Already exposed state is not

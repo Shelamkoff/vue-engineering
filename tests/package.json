@@ -1,0 +1,11 @@
+{
+  "name": "vue-engineering-example-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test examples.test.mjs"
+  },
+  "devDependencies": {
+    "vue": "3.3.13"
+  }
+}

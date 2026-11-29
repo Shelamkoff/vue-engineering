@@ -77,6 +77,15 @@
       "expectations": [
         "Run SFC-aware type checks and packed-artifact consumer test; do not equate build with type safety."
       ]
+    },
+    {
+      "id": "loader-stop",
+      "prompt": "A local composable returns data, error, pending and the raw watch stop handle. Stopping while a request is pending leaves pending true; a rejected Promise with undefined is indistinguishable from no error. Review its contract.",
+      "expectations": [
+        "Distinguish terminal stop, error with arbitrary rejection reason, and success; guard stale completions after disposal.",
+        "Use a coherent state representation or equivalent explicit status contract; define ownership and avoid exposing unnecessary mutable capabilities.",
+        "Test rejection with undefined, explicit stop, owner scope disposal and an older result arriving after replacement."
+      ]
     }
   ]
 }

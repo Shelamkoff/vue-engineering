@@ -4,7 +4,7 @@ An [Agent Skill](https://agentskills.io/) for Vue 3, TypeScript, Nuxt, applicati
 
 ## Installation
 
-Install with the [Skills CLI](https://github.com/vercel-labs/skills). Node.js/npm and access to GitHub are required. No separate npm package is needed.
+Install with the [Skills CLI](https://github.com/vercel-labs/skills). Node.js/npm and access to GitHub are required. The current Skills CLI requires Node.js 22.20 or later; check its published requirements if using a different CLI version. No separate npm package is needed.
 
 ```sh
 npx skills add Shelamkoff/vue-engineering
@@ -43,6 +43,30 @@ This revision is based on the original `vue-typescript-engineering` archive, wit
 ## Verification and maintenance
 
 Run `python3 scripts/check_skill.py` after installing its tooling-only requirements with `python3 -m pip install -r scripts/requirements.txt`. Run actual activation and quality evaluations against supported agents and test examples in compatible Vue tooling before claiming model/runtime validation. The source index contains version gates rather than a fixed latest patch. The evaluation datasets are outside the installable skill directory.
+
+Run the documentation-example regression suite with real Vue, using Node.js
+22.20 or later. The test fixture lives outside the installed skill. From the
+repository root:
+
+```sh
+npm --prefix tests install --ignore-scripts --no-save --package-lock=false
+npm --prefix tests test
+# Repeat with the stable Vue version used by your project, e.g.:
+npm --prefix tests install --ignore-scripts --no-save --package-lock=false vue@3.5.46
+npm --prefix tests test
+```
+
+The default fixture selects Vue 3.3.13 to exercise the loader's minimum minor
+series. These commands resolve tooling dependencies locally; the fixture
+does not claim a locked reproducible transitive dependency graph. The suite
+extracts the actual TypeScript examples rather than maintaining duplicate
+implementations. It exercises result ownership, stop/disposal, failure
+states and the pure decoder. Node's type stripping executes TypeScript but
+does not typecheck it; use real Vue/SFC-aware type checks for component and
+public-type contracts. Run installation discovery separately with
+`npx skills add Shelamkoff/vue-engineering --list` in a network-enabled
+environment. Neither a prepared fixture nor structural validation proves
+successful installation or model evaluation.
 
 ## License
 
