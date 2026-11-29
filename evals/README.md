@@ -1,0 +1,44 @@
+# Evaluating Vue Engineering
+
+`activation.json` and `quality.json` are the maintained source datasets, with
+expected reference selection and stable source IDs. They are not benchmark
+results. The quality tasks include concrete code review cases for authorization
+transitions, route disposal and credential-bearing redirects.
+
+After installing the tooling requirements, export standard Skill Creator
+inputs outside the installable skill:
+
+```sh
+python3 scripts/export_evals.py /path/to/evaluation-output
+```
+
+The exporter creates `trigger-eval.json` (an array of query/should_trigger
+objects), `evals.json` (quality tasks, integer IDs, expected output and
+expectations) and `case-map.json` (original IDs, reference expectations and
+source status). Export is deterministic for an unchanged dataset and never
+modifies the source cases or claims an evaluation has run.
+
+Formats are based on Anthropic Skill Creator's [schemas](https://github.com/anthropics/skills/blob/main/skills/skill-creator/references/schemas.md)
+and [trigger runner](https://github.com/anthropics/skills/blob/main/skills/skill-creator/scripts/run_eval.py).
+In a separately prepared checkout of Skill Creator, with its supported agent
+CLI and dependencies, run its trigger evaluator from the Skill Creator root:
+
+```sh
+python -m scripts.run_eval --eval-set /path/to/evaluation-output/trigger-eval.json \
+  --skill-path /path/to/vue-engineering/skills/vue-engineering
+```
+
+For a workflow expecting `evals/evals.json` within the skill, place the exported
+quality file there in a disposable evaluation copy of the skill, not the
+published runtime directory. Keep the case map with results so the numeric IDs
+can be traced to the source cases. Check the installed evaluation tool's schema
+and flags; the exporter is not a bundled runner.
+
+Evaluate activation (including false triggers) separately from output quality.
+For output evaluation use the same project fixtures, model and tool access for
+with-skill and without-skill runs; record the revision, configuration, actual
+execution, limitations and costs. Grade observable behavior or code changes
+against expectations, not merely the presence of keywords. Check reference
+selection separately against the case map, allowing justified extra references.
+Use representative positive and negative tasks, reserve unseen scenarios for
+final validation, and do not report dataset validation as a model benchmark.

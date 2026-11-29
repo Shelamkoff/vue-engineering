@@ -44,29 +44,39 @@ This revision is based on the original `vue-typescript-engineering` archive, wit
 
 Run `python3 scripts/check_skill.py` after installing its tooling-only requirements with `python3 -m pip install -r scripts/requirements.txt`. Run actual activation and quality evaluations against supported agents and test examples in compatible Vue tooling before claiming model/runtime validation. The source index contains version gates rather than a fixed latest patch. The evaluation datasets are outside the installable skill directory. Run the validator's own regression checks with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
-Run the documentation-example regression suite with real Vue, using Node.js
-22.20 or later. The test fixture lives outside the installed skill. From the
-repository root:
+Run the documentation-example regression suite with real Vue and TanStack Query
+Core, using Node.js 22.20 or later. The test fixtures live outside the installed
+skill. From the repository root:
 
 ```sh
 npm --prefix tests install --ignore-scripts --no-save --package-lock=false
 npm --prefix tests test
-# Repeat with the stable Vue version used by your project, e.g.:
+# Individual suites:
+npm --prefix tests run test:vue
+npm --prefix tests run test:redirects
+npm --prefix tests run test:cache
+# Repeat the Vue suite with the stable Vue version used by your project, e.g.:
 npm --prefix tests install --ignore-scripts --no-save --package-lock=false vue@3.5.46
-npm --prefix tests test
+npm --prefix tests run test:vue
 ```
 
-The default fixture selects Vue 3.3.13 to exercise the loader's minimum minor
-series. These commands resolve tooling dependencies locally; the fixture
-does not claim a locked reproducible transitive dependency graph. The suite
-extracts the actual TypeScript examples rather than maintaining duplicate
-implementations. It exercises result ownership, stop/disposal, failure
-states and the pure decoder. Node's type stripping executes TypeScript but
-does not typecheck it; use real Vue/SFC-aware type checks for component and
-public-type contracts. Run installation discovery separately with
+The default fixture selects Vue 3.3.13 to exercise the loaders' minimum minor
+series and pins a Query Core v5 release for the cache tests. These commands
+resolve tooling dependencies locally; the fixture does not claim a locked
+reproducible transitive dependency graph. The Vue suite extracts the actual
+TypeScript examples, using a reactive route object rather than a full router.
+The cache suite tests Query Core semantics, not an application authentication
+flow. The redirect suite uses only local servers and synthetic data, not a
+particular Nuxt adapter. Node's type stripping executes TypeScript but does not
+typecheck it; use real Vue/SFC-aware type checks for component and public-type
+contracts. Run installation discovery separately with
 `npx skills add Shelamkoff/vue-engineering --list` in a network-enabled
 environment. Neither a prepared fixture nor structural validation proves
 successful installation or model evaluation.
+
+See [evaluation instructions](evals/README.md) for exporting both maintained
+case sets into Skill Creator formats, preserving reference expectations and
+comparing model behavior with and without the skill.
 
 ## License
 
