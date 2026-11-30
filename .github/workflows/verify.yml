@@ -1,0 +1,88 @@
+name: Verify skill
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/requirements.txt
+      - run: python scripts/check_skill.py
+      - run: python -m unittest discover -s scripts -p 'test_*.py'
+      - run: python scripts/export_evals.py "$RUNNER_TEMP/vue-engineering-evals"
+
+  runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        vue: ['3.3.13', '3.5.46']
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.20.0'
+      - run: npm --prefix tests install --ignore-scripts --no-save --package-lock=false "vue@${{ matrix.vue }}"
+      - run: npm --prefix tests test
+
+  types:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.20.0'
+      - run: npm --prefix tests/types install --ignore-scripts --no-save --package-lock=false
+      - run: npm --prefix tests/types run typecheck
+
+  installation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DISABLE_TELEMETRY: '1'
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.20.0'
+      - name: Discover and install in disposable project
+        shell: bash
+        run: |
+          npx --yes skills@1.9.1 add "$GITHUB_WORKSPACE" --list | tee "$RUNNER_TEMP/skill-list.txt"
+          grep -F vue-engineering "$RUNNER_TEMP/skill-list.txt"
+          project="$(mktemp -d)"
+          cd "$project"
+          npx --yes skills@1.9.1 add "$GITHUB_WORKSPACE" --skill vue-engineering -a codex -a claude-code --copy -y
+          for directory in .agents/skills/vue-engineering .claude/skills/vue-engineering; do
+            test -f "$directory/SKILL.md"
+            test -f "$directory/references/state-data.md"
+            test -f "$directory/agents/openai.yaml"
+            diff -r "$GITHUB_WORKSPACE/skills/vue-engineering" "$directory"
+          done

@@ -42,6 +42,12 @@ This revision is based on the original `vue-typescript-engineering` archive, wit
 
 ## Verification and maintenance
 
+The repository [verification workflow](.github/workflows/verify.yml) runs
+structural/Python checks, Vue runtime examples on two pinned Vue versions,
+SFC type checks and installer discovery/installation smoke tests. It does not
+run model evaluations. The version matrix is a regression baseline, not a
+claim that every Vue release or agent runtime has been tested.
+
 Run `python3 scripts/check_skill.py` after installing its tooling-only requirements with `python3 -m pip install -r scripts/requirements.txt`. Run actual activation and quality evaluations against supported agents and test examples in compatible Vue tooling before claiming model/runtime validation. The source index contains version gates rather than a fixed latest patch. The evaluation datasets are outside the installable skill directory. Run the validator's own regression checks with `python3 -m unittest discover -s scripts -p 'test_*.py'`.
 
 Run the documentation-example regression suite with real Vue and TanStack Query
