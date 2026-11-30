@@ -71,6 +71,7 @@ jobs:
           node-version: '22.20.0'
       - run: npm --prefix tests/types install --ignore-scripts --no-save --package-lock=false
       - run: npm --prefix tests/types run typecheck
+      - run: npm --prefix tests/types run test:runtime
 
   installation:
     runs-on: ubuntu-latest

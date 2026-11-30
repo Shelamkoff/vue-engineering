@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "typecheck": "node extract.mjs && vue-tsc --noEmit -p tsconfig.json"
+    "typecheck": "node extract.mjs && vue-tsc --noEmit -p tsconfig.json",
+    "test:runtime": "node extract.mjs && node --experimental-strip-types --test runtime.test.mjs"
   },
   "devDependencies": {
     "vue": "3.5.46",
@@ -11,6 +12,7 @@
     "typescript": "5.9.3",
     "vue-tsc": "3.3.13",
     "vue-component-type-helpers": "3.3.13",
-    "@tanstack/vue-query": "5.108.4"
+    "@tanstack/vue-query": "5.108.4",
+    "jsdom": "26.1.0"
   }
 }

@@ -104,7 +104,7 @@ reachability, not fragment existence, content accuracy or version applicability.
 Review failures before changing a citation; never replace a primary source
 merely because an automated request was blocked.
 
-### Typecheck the documentation examples
+### Typecheck and execute the documentation examples
 
 The isolated Vue 3.5 fixture checks the actual extracted TypeScript and SFC
 examples with `vue-tsc`. It includes a real consumer template for model
@@ -115,12 +115,18 @@ ignored and rewritten on each run.
 ```sh
 npm --prefix tests/types install --ignore-scripts --no-save --package-lock=false
 npm --prefix tests/types run typecheck
+npm --prefix tests/types run test:runtime
 ```
 
 This fixture deliberately uses a separate dependency set from the Vue 3.3
-runtime regression suite. It checks types, not browser behavior, and does
-not establish a locked transitive dependency graph or a published package's
-consumer compatibility.
+runtime regression suite. Its runtime tests compile the extracted SFCs with
+Vue's compiler and mount them in a simulated DOM, checking prop updates,
+accepted model edits, event/slot behavior and exposed methods. They also
+exercise the extracted Pinia store, including reset, instance isolation
+and the state retained after store disposal. DOM simulation does not verify
+native browser focus, layout, accessibility conformance or hydration.
+The fixture does not establish a locked transitive dependency graph or a
+published package's consumer compatibility.
 
 See [evaluation instructions](evals/README.md) for exporting both maintained
 case sets into Skill Creator formats, preserving reference expectations and
