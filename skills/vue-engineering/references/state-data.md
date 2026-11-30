@@ -1,5 +1,16 @@
 # State ownership and asynchronous data
 
+## Contents
+
+- [Classify before selecting a library](#classify-before-selecting-a-library)
+- [Use Pinia without breaking its contract](#use-pinia-without-breaking-its-contract)
+- [Design data access boundaries](#design-data-access-boundaries)
+- [Preserve request identity](#preserve-request-identity)
+- [Prevent stale writes](#prevent-stale-writes)
+- [Separate drafts and mutations](#separate-drafts-and-mutations)
+- [Verify lifetime and cache scope](#verify-lifetime-and-cache-scope)
+- [Primary sources](#primary-sources)
+
 
 ## Classify before selecting a library
 
@@ -209,6 +220,19 @@ Make optimistic updates reversible and prevent an old rollback from overwriting 
 Define invalidation or cache updates after success and reconciliation after uncertain outcomes.
 Avoid blanket retries for mutations or permanent errors.
 Check callback lifetime rules before putting essential persistence work in per-call UI callbacks.
+
+### Treat dynamic forms as owned workflows
+
+Keep field identities stable across insertion, deletion and reordering; do
+not key stateful rows by position when their identity must survive a move.
+Define when local validation and asynchronous validation run, what invalidates
+an earlier result, and whether submission waits for pending validation.
+Bind a remote validation result to the field identity and value it checked;
+a response for a removed field or an older value must not overwrite current
+errors. Map server errors to the submitted draft revision when necessary.
+Keep backend validation authoritative and distinguish a failed save from an
+unknown outcome. Test reordering, invalid-to-valid edits with out-of-order
+responses, and failure recovery without losing unrelated changes.
 
 ## Verify lifetime and cache scope
 

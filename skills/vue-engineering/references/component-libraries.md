@@ -1,5 +1,14 @@
 # Vue component and composable libraries
 
+## Contents
+
+- [Establish the supported boundary](#establish-the-supported-boundary)
+- [Design the public API](#design-the-public-api)
+- [Publish usable types and entry points](#publish-usable-types-and-entry-points)
+- [Treat styles as a supported interface](#treat-styles-as-a-supported-interface)
+- [Verify the delivered artifact](#verify-the-delivered-artifact)
+- [Primary sources](#primary-sources)
+
 Define the consumer and compatibility promise before changing a published API.
 Distinguish an application-internal component, a shared workspace package, a public
 Vue library and a standalone bundled widget. Apply packaging work only to the
@@ -37,6 +46,22 @@ newer one. Test meaningful supported endpoints when changing compatibility.
 Prefer cohesive component composition and slots to unrelated flags. Do not force
 every variation into one universal component or introduce an interface for every
 function. Preserve established consumer behavior during internal refactoring.
+
+### Make model ownership and headless behavior explicit
+
+For a controlled component, the parent supplies the authoritative value;
+an emitted update is a request to change it, not proof the parent accepted
+it. For an uncontrolled component, specify its initial default and which
+later changes reset it. If both modes are supported, define the absent-value
+sentinel and whether switching modes is supported. Avoid silently creating
+two writable authorities. Test external updates, rejected/delayed updates,
+and default initialization separately.
+
+A headless component or composable can expose state, semantic attributes,
+interaction handlers and slot props without owning presentation. Specify
+which accessibility, keyboard, focus and lifecycle responsibilities remain
+with the consumer; exercise a realistic consumer instead of assuming that
+an unstyled implementation is automatically accessible.
 
 ## Publish usable types and entry points
 

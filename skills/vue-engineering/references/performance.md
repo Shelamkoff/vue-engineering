@@ -1,5 +1,17 @@
 # Performance investigation
 
+## Contents
+
+- [Define the user operation](#define-the-user-operation)
+- [Establish a comparable baseline](#establish-a-comparable-baseline)
+- [Investigate the expensive boundary](#investigate-the-expensive-boundary)
+- [Reduce update work deliberately](#reduce-update-work-deliberately)
+- [Preserve shallow and identity semantics](#preserve-shallow-and-identity-semantics)
+- [Account for cached and retained work](#account-for-cached-and-retained-work)
+- [Evaluate Vapor Mode by version and workload](#evaluate-vapor-mode-by-version-and-workload)
+- [Report the result](#report-the-result)
+- [Primary sources](#primary-sources)
+
 Choose rendering and data architecture early. Apply local optimizations after
 identifying a bottleneck. Preserve state ownership, freshness and observable behavior.
 Use the measurement process below as this skill's policy; derive targets from the
@@ -60,6 +72,18 @@ dynamic-import route mechanism rather than automatically wrapping them in
 
 Do not copy React-specific memoization advice onto Vue without analyzing its
 dependency tracking. Do not replace every `ref` or `reactive` as an optimization.
+
+### Preserve computed stability
+
+In Vue 3.4+, computed values trigger dependent effects only when their
+computed value changes. Returning a fresh object on every recomputation can
+defeat that stability even when its fields are equivalent. Prefer stable
+primitive results or an explicitly justified identity contract. If using the
+previous computed value for stable object reuse, evaluate all dependencies
+before comparing and returning the previous value. Do not introduce deep
+comparison or mutate the previous result as a universal optimization.
+Measure the actual downstream work and preserve the behavior consumers
+expect from changes in identity.
 
 ## Preserve shallow and identity semantics
 

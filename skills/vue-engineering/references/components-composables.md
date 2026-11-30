@@ -1,5 +1,16 @@
 # Components, reactivity, and composables
 
+## Contents
+
+- [Establish responsibility before extraction](#establish-responsibility-before-extraction)
+- [Choose reactive semantics](#choose-reactive-semantics)
+- [Preserve reactive inputs](#preserve-reactive-inputs)
+- [Design the component contract](#design-the-component-contract)
+- [Design the composable contract](#design-the-composable-contract)
+- [Review asynchronous boundaries](#review-asynchronous-boundaries)
+- [Verify the public behavior](#verify-the-public-behavior)
+- [Primary sources](#primary-sources)
+
 
 ## Establish responsibility before extraction
 
@@ -33,6 +44,17 @@ Do not mutate a computed result as a substitute for changing its source.
 Use a writable computed only when the setter expresses an intentional contract.
 Use `nextTick` or post-flush watchers for a demonstrated need to observe updated DOM;
 do not add arbitrary timeouts to compensate for an unexplained lifecycle problem.
+
+### Watch only the changes that matter
+
+A watch on a reactive object tracks nested mutations; a getter returning an
+object normally tracks replacement unless deep watching is requested. In a
+deep watcher, old and new values can be the same object on a nested mutation;
+do not infer the changed field from their identity. Prefer specific reactive
+sources for a narrow effect; use deep traversal only when the contract
+requires it. Vue 3.5+ supports a numeric maximum traversal depth. Measure
+traversal costs for large graphs and test both nested mutation and replacement
+when the distinction matters.
 
 ## Preserve reactive inputs
 
@@ -111,6 +133,34 @@ shown props/model, not arbitrary attribute forwarding. A reusable wrapper should
 define its attribute forwarding contract explicitly, for example using
 `inheritAttrs: false` and binding `$attrs` to the actual input. Test external
 model updates and emitted edits. For Vue below 3.4 use explicit props/events.
+
+### Provide and inject scoped capabilities
+
+Use `InjectionKey<T>` (usually a shared exported symbol) to keep a provider
+and its consumers aligned. The key must have the same runtime identity;
+two symbols with the same description are not interchangeable. An injected
+value may be absent: distinguish an optional dependency from a required one
+and fail clearly at the consumer boundary when a required provider is missing.
+Avoid an implicit default that silently creates a second state owner.
+
+An app-level provider belongs to that app, and a component-level provider
+is scoped to its descendants; a nearer provider can override it. A ref
+provided as a value remains a ref when injected. Keep state changes with its
+owner when that is the intended contract, for example by providing a
+readonly view and named operations. A plain snapshot, a live readonly view
+and an independently mutable object are different interfaces. Do not assume
+TypeScript readonly freezes a nested object. For SSR, create user-specific
+providers per request. Test the actual installation/provider hierarchy,
+including absent and overridden providers when supported.
+
+### Use custom directives for DOM behavior
+
+Choose a directive for reusable low-level DOM behavior rather than ordinary
+component state or composition. Register listeners and observers with an
+explicit element lifetime, update them when binding inputs change, and
+release them on unmount. Test repeated mount/update/unmount and SSR when
+supported. A DOM-only directive is not a server rendering mechanism; use
+the supported SSR hook only for attributes that must appear in server HTML.
 
 ## Design the composable contract
 

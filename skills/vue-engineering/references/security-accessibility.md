@@ -1,5 +1,16 @@
 # Security and accessible interaction
 
+## Contents
+
+- [Separate data from executable content](#separate-data-from-executable-content)
+- [Coordinate authentication and authorization](#coordinate-authentication-and-authorization)
+- [Constrain credential-bearing redirects](#constrain-credential-bearing-redirects)
+- [Preserve semantic controls](#preserve-semantic-controls)
+- [Manage focus and overlays intentionally](#manage-focus-and-overlays-intentionally)
+- [Handle production diagnostics safely](#handle-production-diagnostics-safely)
+- [Verify concrete failure paths](#verify-concrete-failure-paths)
+- [Primary sources](#primary-sources)
+
 Apply the checks relevant to the changed feature and its trust boundaries. Trace
 an actual input-to-effect path before reporting a vulnerability. Keep optional
 hardening separate from a demonstrated flaw; do not invent application guarantees.
@@ -96,6 +107,17 @@ avoid resetting focus on every harmless query-string change.
 Test these behaviors in a real browser when native focus, layout or event behavior
 matters. Automated accessibility checks supplement keyboard and assistive-technology
 review; passing them alone does not establish full conformance.
+
+## Handle production diagnostics safely
+
+Choose an appropriate component or application error boundary for the
+affected behavior. Handle expected request and validation failures where
+the operation owns them; a global Vue error handler is not a replacement
+for recovery. Retain actionable error context without recording credentials,
+private payloads or unnecessary personal data. When shipping source maps,
+choose their distribution/access policy deliberately. Test a representative
+failure, safe user feedback and cleanup; avoid treating suppressed warnings
+as evidence of successful recovery.
 
 ## Verify concrete failure paths
 

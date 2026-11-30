@@ -1,5 +1,15 @@
 # Routes and navigation
 
+## Contents
+
+- [Inspect the routing contract](#inspect-the-routing-contract)
+- [Reused components and reactive input](#reused-components-and-reactive-input)
+- [URL state](#url-state)
+- [Data loading](#data-loading)
+- [Guards and authentication](#guards-and-authentication)
+- [User-visible navigation behavior](#user-visible-navigation-behavior)
+- [Primary sources](#primary-sources)
+
 ## Inspect the routing contract
 
 Identify Vue Router/Nuxt version, history mode, route configuration, data-loading

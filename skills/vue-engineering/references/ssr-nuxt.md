@@ -1,5 +1,15 @@
 # SSR, hydration, and Nuxt
 
+## Contents
+
+- [Choose the rendering model deliberately](#choose-the-rendering-model-deliberately)
+- [Map execution environments](#map-execution-environments)
+- [Isolate request-owned state](#isolate-request-owned-state)
+- [Make hydration reproducible](#make-hydration-reproducible)
+- [Adapt to Nuxt conventions](#adapt-to-nuxt-conventions)
+- [Verify both execution paths](#verify-both-execution-paths)
+- [Primary sources](#primary-sources)
+
 
 ## Choose the rendering model deliberately
 
@@ -61,6 +71,15 @@ Use SSR-compatible identity utilities where available; avoid independent random 
 Do not suppress a mismatch to hide a fixable ownership or rendering defect.
 Use version-supported mismatch allowances only for understood, intentional differences.
 Check that the UI remains usable while client-only content or delayed hydration is pending.
+
+### Keep localization consistent across execution paths
+
+When localization affects SSR, resolve locale, time zone and formatting
+inputs consistently for server rendering and initial hydration. Do not read
+browser-only preferences on the server or infer that server defaults match
+the user. Include locale in cache/request identity when it changes the
+response. For localized interfaces, test translated labels, formatting,
+and direction-aware layout when RTL is supported.
 
 ### Include teleported content when server rendering is required
 

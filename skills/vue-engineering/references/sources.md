@@ -91,6 +91,11 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 - [npm package metadata and peers](https://docs.npmjs.com/cli/v11/configuring-npm/package-json/)
 - [webpack side effects and CSS](https://webpack.js.org/guides/tree-shaking/)
 
+### Components and composables
+
+- [Vue provide/inject](https://vuejs.org/guide/components/provide-inject.html)
+- [Vue custom directives](https://vuejs.org/guide/reusability/custom-directives.html)
+
 ### Performance
 
 - [Vue Router lazy routes](https://router.vuejs.org/guide/advanced/lazy-loading.html)
@@ -132,6 +137,10 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 
 - [Vue Test Utils async behavior](https://test-utils.vuejs.org/guide/advanced/async-suspense.html)
 - [Pinia testing](https://pinia.vuejs.org/cookbook/testing.html)
+
+### Localized rendering
+
+- [Vue SSR hydration mismatch guidance](https://vuejs.org/guide/scaling-up/ssr.html#hydration-mismatch)
 
 ### TypeScript
 

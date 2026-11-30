@@ -117,6 +117,23 @@ For mutable defaults, distinguish `withDefaults` factories from native defaults
 in supported reactive props destructuring. Do not mechanically transfer one
 form's rules to the other. Use real consumer examples for complex macro types.
 
+### Preserve generic component relationships
+
+When a component is generic (Vue 3.3+ SFC generics), keep the relationship
+between item type, selected values, event payloads, and slot props explicit.
+Prefer inference from real props; use the supported `@vue-generic` template
+annotation only when the language tools cannot infer the intended argument.
+Use `ComponentExposed` from `vue-component-type-helpers` for a generic
+component's exposed-instance type where `InstanceType` is insufficient;
+verify the helper and installed language-tool compatibility rather than
+assuming every generic SFC requires a new dependency.
+
+Check a real consumer template, not only the generic component in isolation.
+Include a valid inferred use, an explicitly typed use when required, and
+rejected invalid items/events when the type contract supports that check.
+Do not interpret compile-time slot/prop typing as validation of arbitrary
+runtime values.
+
 ## Errors and async APIs
 
 Narrow caught `unknown` values before reading properties. Preserve relevant
