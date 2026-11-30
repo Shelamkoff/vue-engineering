@@ -10,6 +10,13 @@ const here = dirname(fileURLToPath(import.meta.url))
 const host = '127.0.0.1'
 const received = []
 let upstream, child, base, logs = ''
+let overlapGate
+
+function gate() {
+  let open
+  const promise = new Promise(resolve => { open = resolve })
+  return { promise, open }
+}
 
 async function listen(handler) {
   const server = createServer(handler)
@@ -42,7 +49,13 @@ before(async () => {
   upstream = await listen((req, res) => {
     received.push({ url: req.url, headers: req.headers })
     res.setHeader('content-type', 'application/json')
-    res.end(JSON.stringify({ received: true }))
+    const reply = () => res.end(JSON.stringify({ received: true }))
+    if (req.url === '/overlap/A' && overlapGate) {
+      overlapGate.release.promise.then(reply)
+      overlapGate.arrived.open()
+      return
+    }
+    reply()
   })
   const reserve = await listen((_req, res) => res.end())
   const port = reserve.address().port
@@ -80,8 +93,26 @@ after(async () => {
   }
 })
 
-test('HTTP: concurrent requests keep request-owned state isolated and local useFetch forwards credentials', async () => {
-  const [a, b] = await Promise.all([page('/', 'A'), page('/', 'B')])
+test('HTTP: overlapping renders keep request-owned state isolated and local useFetch forwards credentials', async () => {
+  const current = { arrived: gate(), release: gate() }
+  overlapGate = current
+  received.length = 0
+  const pendingA = page('/?overlap=yes', 'A')
+  let a, b
+  try {
+    await Promise.race([
+      current.arrived.promise,
+      pendingA.then(() => { throw new Error('A rendered before reaching the barrier') }),
+      delay(5000, undefined, { ref: false }).then(() => { throw new Error('A did not reach the barrier') }),
+    ])
+    b = await page('/?overlap=yes', 'B')
+    // B has rendered after A assigned its state, before A is released.
+    assert.deepEqual(received.map(x => x.url), ['/overlap/A', '/overlap/B'])
+  } finally {
+    current.release.open()
+    overlapGate = undefined
+    a = await pendingA
+  }
   for (const [result, owner] of [[a, 'A'], [b, 'B']]) {
     const { html } = result
     assert.match(html, new RegExp('<p id="owner">' + owner + '</p>'))
@@ -142,13 +173,33 @@ test('Chromium: Nuxt hydrates request data without another fetch, shares keyed s
   browserPage.on('request', request => {
     if (new URL(request.url()).pathname === '/api/session') requests.push(request.url())
   })
-  const response = await browserPage.goto(base + '/')
-  assert.equal(response.status(), 200)
-  const html = await response.text()
-  const serverId = html.match(/data-request-id="(\d+)"/)?.[1]
-  assert.ok(serverId, 'initial server-rendered request ID')
+  // Hold client entry scripts until we have observed and saved the SSR DOM
+  // nodes. Matching text alone cannot distinguish hydration from remounting.
+  const scripts = gate()
+  await browserPage.route('**/_nuxt/**', async route => {
+    if (route.request().resourceType() === 'script') await scripts.promise
+    await route.continue()
+  })
+  let serverId
   const main = browserPage.locator('main')
+  try {
+    const response = await browserPage.goto(base + '/', { waitUntil: 'commit' })
+    assert.equal(response.status(), 200)
+    const html = await response.text()
+    serverId = html.match(/data-request-id="(\d+)"/)?.[1]
+    assert.ok(serverId, 'initial server-rendered request ID')
+    await browserPage.locator('main[data-hydrated="false"] input').waitFor({ timeout: 10000 })
+    await main.evaluate(el => {
+      window.__auditSSRNodes = { main: el, input: el.querySelector('input') }
+    })
+  } finally {
+    scripts.open()
+  }
   await browserPage.locator('main[data-hydrated="true"]').waitFor()
+  assert.deepEqual(await main.evaluate(el => ({
+    main: el === window.__auditSSRNodes?.main,
+    input: el.querySelector('input') === window.__auditSSRNodes?.input,
+  })), { main: true, input: true }, 'hydration must reuse the server-rendered nodes')
   assert.equal(await main.getAttribute('data-request-id'), serverId)
   assert.equal(await browserPage.locator('#owner').textContent(), 'A')
   assert.equal(await browserPage.locator('#state').textContent(), 'A')
@@ -168,7 +219,10 @@ test('Chromium: Nuxt hydrates request data without another fetch, shares keyed s
     browserPage.waitForResponse(r => new URL(r.url()).pathname === '/api/session' && r.ok()),
     browserPage.locator('#refresh').click(),
   ])
-  await browserPage.waitForFunction(id => document.querySelector('main')?.getAttribute('data-request-id') !== id, serverId)
+  await browserPage.waitForFunction(id => {
+    const next = document.querySelector('main')?.getAttribute('data-request-id')
+    return Boolean(next && next !== id)
+  }, serverId)
   assert.equal(requests.length, 1)
   assert.equal(await browserPage.locator('#owner').textContent(), 'A')
   assert.deepEqual(errors, [])
