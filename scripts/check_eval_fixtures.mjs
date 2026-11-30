@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'evals', 'fixtures')
 
-function run(name, args) {
+function run(name, args, expectedStatus) {
   const result = spawnSync(process.execPath, args, {
     cwd: join(root, name),
     encoding: 'utf8',
@@ -16,13 +16,13 @@ function run(name, args) {
   process.stdout.write(output)
   assert.ifError(result.error)
   assert.equal(result.signal, null, name + ': command was terminated')
-  assert.equal(result.status, 1, name + ': expected baseline failure, not success or a crash')
+  assert.equal(result.status, expectedStatus, name + ': expected baseline failure, not success or a crash')
   return output
 }
 
 const route = run('route-loader', [
   '--experimental-strip-types', '--test', '--test-reporter=tap', 'loader.test.ts',
-])
+], 1)
 assert.match(route, /^ok \d+ - normal request exposes loading then success$/m)
 // Node's TAP reporter can wrap a failed deep equality in ERR_TEST_FAILURE
 // rather than ERR_ASSERTION. Match each test's distinctive assertion message
@@ -46,7 +46,7 @@ assert.match(route, /^# skipped 0$/m)
 
 const field = run('controlled-field', [
   'node_modules/vue-tsc/bin/vue-tsc.js', '--noEmit', '-p', 'tsconfig.json',
-])
+], 2)
 const diagnostics = field.split('\n').filter(line => /\berror TS\d+:/.test(line))
 assert.ok(diagnostics.length > 0, 'expected a model binding diagnostic')
 assert.ok(diagnostics.every(line => /^Consumer\.vue\(\d+,\d+\): error TS2322:/.test(line)),
