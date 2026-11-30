@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { nextTick, ref } from 'vue'
+import { nextTick, ref, watch } from 'vue'
 import { useLoader } from './loader.ts'
 
 function fixture() {
@@ -99,4 +99,32 @@ test('explicit stop forbids late writes and new requests', async t => {
   await settle()
   assert.equal(f.calls.length, 1, 'stop must prevent new requests')
   assert.deepEqual(f.state.value, snapshot, 'stop must prevent late state writes')
+})
+
+test('a queued old success cannot become visible after the source changes', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  const observed: string[] = []
+  const unwatch = watch(f.state, value => {
+    if (!value.loading && value.data !== null) observed.push(value.data)
+  }, { flush: 'sync' })
+  t.after(unwatch)
+  // The promise continuation is queued before the replacement watcher.
+  f.calls[0]!.resolve('A result')
+  f.id.value = 'B'
+  await settle()
+  assert.equal(observed.includes('A result'), false, 'a queued stale success must never become visible')
+  f.calls[1]!.resolve('B result')
+  await settle()
+  assert.deepEqual(observed, ['B result'])
+})
+
+test('explicit stop forbids late rejection from changing state', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  f.stop()
+  const snapshot = { ...f.state.value }
+  f.calls[0]!.reject(new Error('late failure'))
+  await settle()
+  assert.deepEqual(f.state.value, snapshot, 'stop must prevent late error writes')
 })

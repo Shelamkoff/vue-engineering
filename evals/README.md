@@ -48,7 +48,13 @@ repository's fixture-check script verifies the initial failures and valid-use
 controls. The route fixture checks stale success, stale rejection, replacement
 cancellation and stop obligations separately. The model fixture independently
 checks the caller's value type and the child's required public model prop;
-fixing only the caller must not make the entire fixture typecheck. This is separate from grading a repaired project or executing a model.
+fixing only the caller must not make the entire fixture typecheck.
+The maintainer-only reference repair is also run against unchanged tests
+in a disposable copy. Incomplete repairs must fail the relevant regression.
+Keep `tests/fixture-solutions/` and maintainer scripts out of the agent's
+evaluation workspace so the reference answer is not leaked into either
+configuration. These checks are separate from grading agent output or
+executing a model.
 Run it with the fixture dependencies installed:
 
 ```sh
@@ -58,7 +64,9 @@ node scripts/check_eval_fixtures.mjs
 ```
 
 A successful fixture check means the deliberately broken projects produced the
-expected regression failures, not that those defects have been repaired.
+expected regression failures, complete reference repairs passed, and the
+checked incomplete repairs were rejected. It does not repair the published
+evaluation inputs or establish that a model can solve them.
 Do not include these fixtures in the published skill.
 
 Keep the case map with results so the numeric IDs
