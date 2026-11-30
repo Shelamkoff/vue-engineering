@@ -147,6 +147,7 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 - [Type assertions](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html#type-assertions)
 - [TypeScript 4.9 property narrowing](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#unlisted-property-narrowing-with-the-in-operator)
 - [Vite TypeScript behavior](https://vite.dev/guide/features.html#typescript)
+- [Vue language-tool template directive comments](https://github.com/vuejs/language-tools/wiki/Directive-Comments)
 
 ## Resolve documentation differences
 

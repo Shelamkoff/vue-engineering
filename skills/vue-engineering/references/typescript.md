@@ -179,6 +179,10 @@ Run the SFC-aware typecheck and relevant runtime tests separately. For public
 generic types, include representative valid calls and deliberately invalid
 consumer cases. Use `@ts-expect-error` only for a specific expected rejection,
 and verify that the negative fixture actually participates in typechecking.
+In compile-only Vue template fixtures, the language tools' supported
+`@vue-expect-error` directive can check an expected diagnostic for the next
+node. Confirm unused directives fail the check. Do not use suppression
+directives in production to conceal broken consumer contracts.
 Do not publish types that pass only because the consumer uses `skipLibCheck`.
 
 ## Primary sources
