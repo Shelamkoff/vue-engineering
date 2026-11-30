@@ -43,7 +43,19 @@ The fixture directories contain intentionally defective mini-projects.
 For an implementation evaluation, copy a case's project to a fresh writable
 working directory, install its dependencies there if available, and give the
 agent the same starting files and commands for both evaluation conditions.
-A regression or typecheck may fail before the requested fix; this is expected.
+The intentionally broken baseline must fail for the intended reasons; the
+repository's fixture-check script verifies the initial failures and a valid-use
+control. This is separate from grading a repaired project or executing a model.
+Run it with the fixture dependencies installed:
+
+```sh
+npm --prefix evals/fixtures/route-loader install --ignore-scripts --no-save --package-lock=false
+npm --prefix evals/fixtures/controlled-field install --ignore-scripts --no-save --package-lock=false
+node scripts/check_eval_fixtures.mjs
+```
+
+A successful fixture check means the deliberately broken projects produced the
+expected regression failures, not that those defects have been repaired.
 Do not include these fixtures in the published skill.
 
 Keep the case map with results so the numeric IDs

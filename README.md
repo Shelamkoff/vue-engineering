@@ -44,7 +44,8 @@ This revision is based on the original `vue-typescript-engineering` archive, wit
 
 The repository [verification workflow](.github/workflows/verify.yml) runs
 structural/Python checks, Vue runtime examples on two pinned Vue versions,
-SFC type checks and installer discovery/installation smoke tests. It does not
+SFC type checks, intentional-failure checks for eval fixtures, and installer
+discovery/installation smoke tests. It does not
 run model evaluations. The version matrix is a regression baseline, not a
 claim that every Vue release or agent runtime has been tested.
 

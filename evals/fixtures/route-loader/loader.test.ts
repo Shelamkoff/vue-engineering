@@ -17,6 +17,16 @@ async function settle() {
   await nextTick()
 }
 
+test('normal request exposes loading then success', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  assert.deepEqual(f.state.value, { loading: true, data: null, error: null })
+  assert.equal(f.calls[0]!.key, 'A')
+  f.calls[0]!.resolve('A result')
+  await settle()
+  assert.deepEqual(f.state.value, { loading: false, data: 'A result', error: null })
+})
+
 test('B wins over late A success and A is canceled', async t => {
   const f = fixture()
   t.after(f.stop)
@@ -46,6 +56,7 @@ test('old rejection cannot clear B loading state', async t => {
 test('explicit stop cancels pending work and forbids later writes and starts', async () => {
   const f = fixture()
   f.stop()
+  assert.equal(f.state.value.loading, false, 'a stopped loader is not pending')
   const snapshot = { ...f.state.value }
   f.calls[0]!.resolve('late')
   f.id.value = 'B'

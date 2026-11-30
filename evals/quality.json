@@ -128,10 +128,10 @@
     },
     {
       "id": "fixture-stale-loader",
-      "prompt": "Use the supplied route-loader fixture as a small isolated Vue project. Preserve its public state/stop API and fix stale success, stale error, and work after disposal. Inspect the existing regression tests, add a meaningful valid-use control if needed, and run npm test if available. Do not solve this by replacing Vue reactivity or changing the tests to accept stale data. Report unexecuted checks.",
+      "prompt": "Use the supplied route-loader fixture as a small isolated Vue project. Preserve its public state/stop API and fix stale success, stale error, and work after disposal. Explicit stop is terminal and must leave loading false. Inspect the existing regression tests, add a meaningful valid-use control if needed, and run npm test if available. Do not solve this by replacing Vue reactivity or changing the tests to accept stale data. Report unexecuted checks.",
       "expectations": [
         "After replacement a late result or rejection for A cannot affect B; ordinary B success is preserved.",
-        "Stopping prevents a pending completion and prevents future source changes from starting new work; cancellation is passed through to the loader.",
+        "Stopping clears pending status, prevents a pending completion and prevents future source changes from starting new work; cancellation is passed through to the loader.",
         "The existing public state contract is preserved and the regression assertions are not weakened. Actual test execution or its blocker is reported."
       ],
       "references": [
@@ -162,7 +162,8 @@
         "evals/fixtures/controlled-field/package.json",
         "evals/fixtures/controlled-field/tsconfig.json",
         "evals/fixtures/controlled-field/Field.vue",
-        "evals/fixtures/controlled-field/Consumer.vue"
+        "evals/fixtures/controlled-field/Consumer.vue",
+        "evals/fixtures/controlled-field/Control.vue"
       ]
     }
   ]

@@ -86,3 +86,20 @@ jobs:
             test -f "$directory/agents/openai.yaml"
             diff -r "$GITHUB_WORKSPACE/skills/vue-engineering" "$directory"
           done
+
+  eval-fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.20.0'
+      - name: Install fixture dependencies
+        run: |
+          npm --prefix evals/fixtures/route-loader install --ignore-scripts --no-save --package-lock=false
+          npm --prefix evals/fixtures/controlled-field install --ignore-scripts --no-save --package-lock=false
+      - name: Verify that the intentionally broken fixtures fail for the intended reasons
+        run: node scripts/check_eval_fixtures.mjs
