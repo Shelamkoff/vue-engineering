@@ -42,6 +42,14 @@ This revision is based on the original `vue-typescript-engineering` archive, wit
 
 ## Verification and maintenance
 
+CI runs the original OpenAI and Anthropic Skill Creator `quick_validate.py`
+scripts from pinned upstream commits, verifying the source blob hashes
+before execution. These are frontmatter checks, not model evaluations.
+The repository's own validator adds checks for metadata, assets,
+links, references, and evaluation datasets. See the workflow for the
+exact upstream revisions.
+
+
 The repository [verification workflow](.github/workflows/verify.yml) runs
 structural/Python checks, Vue runtime examples on two pinned Vue versions,
 SFC type checks, intentional-failure checks for eval fixtures, and installer
