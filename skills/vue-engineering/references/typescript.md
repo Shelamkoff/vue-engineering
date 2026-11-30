@@ -134,6 +134,35 @@ rejected invalid items/events when the type contract supports that check.
 Do not interpret compile-time slot/prop typing as validation of arbitrary
 runtime values.
 
+#### Generic item action example
+
+For Vue 3.3+, a component that emits the same item type it receives and
+exposes an explicit imperative action:
+
+```vue
+<script setup lang="ts" generic="T extends { id: string }">
+const props = defineProps<{ item: T }>()
+const emit = defineEmits<{ select: [item: T] }>()
+defineSlots<{ default?(props: { item: T }): unknown }>()
+
+function select() { emit('select', props.item) }
+defineExpose({ select })
+</script>
+
+<template>
+  <button type="button" @click="select">
+    <slot :item="props.item">{{ props.item.id }}</slot>
+  </button>
+</template>
+```
+
+The slot is for presentation, not nested interactive controls. The parent
+owns the item; the emitted value is the same item, not an independently
+mutable copy. A consumer can render additional fields through the inferred
+slot type and invoke the exposed action when that imperative capability is
+part of its contract. The repository typecheck fixture exercises both the
+model and generic examples with real Vue language tools.
+
 ## Errors and async APIs
 
 Narrow caught `unknown` values before reading properties. Preserve relevant

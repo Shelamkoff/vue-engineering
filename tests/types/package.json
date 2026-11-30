@@ -1,0 +1,15 @@
+{
+  "name": "vue-engineering-type-fixtures",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "node extract.mjs && vue-tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vue": "3.5.46",
+    "pinia": "3.0.4",
+    "typescript": "5.9.3",
+    "vue-tsc": "3.3.14",
+    "vue-component-type-helpers": "3.3.14"
+  }
+}

@@ -74,6 +74,24 @@ contracts. Run installation discovery separately with
 environment. Neither a prepared fixture nor structural validation proves
 successful installation or model evaluation.
 
+### Typecheck the documentation examples
+
+The isolated Vue 3.5 fixture checks the actual extracted TypeScript and SFC
+examples with `vue-tsc`. It includes a real consumer template for model
+bindings, generic event/slot inference, and the exposed action, plus
+`@ts-expect-error` checks for invalid consumer use. Generated files are
+ignored and rewritten on each run.
+
+```sh
+npm --prefix tests/types install --ignore-scripts --no-save --package-lock=false
+npm --prefix tests/types run typecheck
+```
+
+This fixture deliberately uses a separate dependency set from the Vue 3.3
+runtime regression suite. It checks types, not browser behavior, and does
+not establish a locked transitive dependency graph or a published package's
+consumer compatibility.
+
 See [evaluation instructions](evals/README.md) for exporting both maintained
 case sets into Skill Creator formats, preserving reference expectations and
 comparing model behavior with and without the skill.
