@@ -79,10 +79,13 @@ The default fixture selects Vue 3.3.13 to exercise the loaders' minimum minor
 series and pins a Query Core v5 release for the cache tests. These commands
 resolve tooling dependencies locally; the fixture does not claim a locked
 reproducible transitive dependency graph. The Vue suite extracts the actual
-TypeScript examples, using a reactive route object rather than a full router.
+TypeScript examples, using both a reactive route test double and actual Vue Router
+memory-history navigation. The latter exercises the injected route and request
+lifetime, not a mounted RouterView or a browser.
 The cache suite tests Query Core semantics, not an application authentication
 flow. The Vue suite also exercises the actual Vue Query adapter and the
-extracted key-bound query example with two simultaneous observers. The redirect suite uses only local servers and synthetic data, not a
+extracted key-bound query example with two simultaneous observers and last-observer
+cancellation. The redirect suite uses only local servers and synthetic data, not a
 particular Nuxt adapter. Node's type stripping executes TypeScript but does not
 typecheck it; use real Vue/SFC-aware type checks for component and public-type
 contracts. Run installation discovery separately with

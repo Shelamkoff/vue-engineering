@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createApp, effectScope, nextTick, ref, watch } from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { createMemoryHistory, createRouter, useRoute } from 'vue-router'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const references = join(here, '..', 'skills', 'vue-engineering', 'references')
@@ -320,4 +321,83 @@ test('Vue Query documentation example preserves identity for concurrently observ
   assert.deepEqual(cache.getQueryData(['product', 'A']), { id: 'A', name: 'Product A' })
   assert.deepEqual(cache.getQueryData(['product', 'B']), { id: 'B', name: 'Product B' })
   assert.equal(calls.length, 2, 'identical keys share the request')
+})
+
+test('documented route loader follows real router navigation and stops with its scope', async t => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/users/:id', name: 'user', component: { render: () => null } }],
+  })
+  const scope = effectScope()
+  t.after(() => scope.stop())
+  const app = createApp({})
+  app.use(router)
+  await router.push({ name: 'user', params: { id: 'A' } })
+  await router.isReady()
+  const calls = []
+  const state = app.runWithContext(() => scope.run(() => useRouteUser(useRoute(), (id, signal) => {
+    const task = deferred()
+    calls.push({ id, signal, ...task })
+    return task.promise
+  })))
+  assert.deepEqual(state.value, { status: 'loading', id: 'A' })
+  await router.push({ name: 'user', params: { id: 'B' } })
+  await nextTick()
+  assert.deepEqual(calls.map(call => call.id), ['A', 'B'])
+  assert.equal(calls[0].signal.aborted, true)
+  calls[1].resolve(user('B'))
+  await settle()
+  calls[0].resolve(user('A'))
+  await settle()
+  assert.deepEqual(state.value, { status: 'success', id: 'B', user: user('B') })
+  await router.push({ name: 'user', params: { id: 'C' } })
+  await nextTick()
+  assert.deepEqual(state.value, { status: 'loading', id: 'C' })
+  scope.stop()
+  const snapshot = state.value
+  assert.equal(calls[2].signal.aborted, true)
+  calls[2].resolve(user('C'))
+  await router.push({ name: 'user', params: { id: 'D' } })
+  await settle()
+  assert.equal(state.value, snapshot)
+  assert.deepEqual(calls.map(call => call.id), ['A', 'B', 'C'])
+})
+
+test('Vue Query example cancels the last observer and rejects ignored abort completions', async t => {
+  const cache = new QueryClient({ defaultOptions: {
+    queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
+  } })
+  const scope = effectScope()
+  t.after(() => { scope.stop(); cache.clear() })
+  const app = createApp({})
+  app.use(VueQueryPlugin, { queryClient: cache })
+  const id = ref('A')
+  const calls = []
+  const query = app.runWithContext(() => scope.run(() => useProduct(id, (key, signal) => {
+    const task = deferred()
+    calls.push({ key, signal, ...task })
+    return task.promise
+  })))
+  assert.deepEqual(calls.map(call => call.key), ['A'])
+  id.value = 'B'
+  await nextTick()
+  assert.deepEqual(calls.map(call => call.key), ['A', 'B'])
+  assert.equal(calls[0].signal.aborted, true)
+  calls[0].resolve({ id: 'A', name: 'Late A' })
+  const b = query.suspense()
+  calls[1].resolve({ id: 'B', name: 'Product B' })
+  await b
+  await nextTick()
+  assert.equal(cache.getQueryData(['product', 'A']), undefined)
+  assert.deepEqual(query.data.value, { id: 'B', name: 'Product B' })
+  id.value = 'C'
+  await nextTick()
+  scope.stop()
+  assert.equal(calls[2].signal.aborted, true)
+  calls[2].resolve({ id: 'C', name: 'Late C' })
+  id.value = 'D'
+  await settle()
+  assert.deepEqual(calls.map(call => call.key), ['A', 'B', 'C'])
+  assert.equal(cache.getQueryData(['product', 'C']), undefined)
+  assert.deepEqual(cache.getQueryData(['product', 'B']), { id: 'B', name: 'Product B' })
 })
