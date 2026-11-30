@@ -121,6 +121,11 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 
 ### SSR and Nuxt
 
+- [Nuxt request-aware fetch](https://nuxt.com/docs/4.x/api/composables/use-request-fetch)
+- [Nuxt request-scoped state](https://nuxt.com/docs/4.x/api/composables/use-state)
+- [Nuxt async data options and shared state](https://nuxt.com/docs/4.x/api/composables/use-async-data)
+- [Nuxt custom fetch recipes](https://nuxt.com/docs/4.x/guide/recipes/custom-usefetch)
+- [Nuxt route synchronization and hydration](https://nuxt.com/docs/4.x/api/composables/use-route)
 - [Vue Teleport behavior](https://vuejs.org/guide/built-ins/teleport.html)
 - [Nuxt Teleport integration](https://nuxt.com/docs/4.x/api/components/teleports)
 - [Nuxt Teleport configuration](https://nuxt.com/docs/4.x/api/nuxt-config#teleportid)

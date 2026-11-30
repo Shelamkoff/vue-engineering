@@ -67,6 +67,15 @@ Track changed parameters and apply the [async write-authority rules](state-data.
 Keep initial loading, background refresh, empty success, and failure distinct
 when users need that distinction.
 
+In Nuxt, use the framework's own `useRoute` (normally auto-imported or from
+`#app`) rather than importing the identically named Vue Router composable
+directly: their update timing differs during page navigation. In route
+middleware, use the provided destination/source arguments instead of calling
+a composable that assumes a current component route. URL fragments are not
+sent in an HTTP request; do not make server-rendered output depend on the
+fragment in `route.fullPath` unless the client/server difference is handled
+deliberately.
+
 In Nuxt, use its data-fetching and hydration contracts; consult
 [SSR and Nuxt](ssr-nuxt.md). For state/cache semantics, consult
 [state and data](state-data.md).

@@ -59,6 +59,14 @@ Do not assume adding a user ID to a cache key replaces authorization checks.
 Ensure shared HTML caches do not serve personalized responses to another identity.
 Treat serialization, logs, and error pages as possible output paths for request-owned data.
 
+In Nuxt, prefer its request-scoped `useState` or a correctly installed store
+for shared application state that must survive hydration; do not export a
+mutable module-level ref containing request data. Resolve state keys within
+the intended application and keep their value contracts consistent.
+Account for payload serialization and client-side retention; `useState`
+does not reset private state merely because the user logs out. Use the
+session transition rules in [state and data](state-data.md#change-the-authorization-context-safely).
+
 ## Make hydration reproducible
 
 Establish the initial state used by both the server render and client hydration.
@@ -131,6 +139,20 @@ Do not assume a bare `$fetch` in universal setup transfers its result to the bro
 Do not require a second query library merely because the application uses Vue.
 Keep `useAsyncData` handlers focused on data; do not use repeated render-time fetching as a mutation trigger.
 Check the installed version's keys, shared options, deduplication, cancellation, and null-result behavior.
+Calls using the same `useAsyncData` key share reactive results and status;
+they are not independent fetch instances. Keep their handler, transformation,
+projection, default, cache and reactivity options consistent as documented
+for that release. Use distinct keys when data identity or response shape
+differs. Check automatic `useFetch` keys against the actual identity of the
+request rather than assuming they include every authorization or projection input.
+
+Treat absent data and unstarted loading separately. In particular,
+`server: false` can leave data unavailable during client setup until hydration
+finishes, even if the caller awaits the composable. Preserve the supported
+Nuxt setup context and thenable contract in custom data composables; follow
+the installed version's official wrapper/factory recipe instead of treating
+`useFetch` as an ordinary asynchronous HTTP function. Do not copy a newer
+factory API into an older Nuxt installation without checking its availability.
 Avoid broad promises such as “this call always runs exactly once.”
 Choose blocking or lazy loading according to the page's navigation and pending-state contract.
 Distinguish initial pending state from background refresh where the UI needs both.
@@ -138,6 +160,14 @@ Distinguish initial pending state from background refresh where the UI needs bot
 ### Preserve credentials and error boundaries
 
 Use the documented request-aware mechanism when server fetching needs incoming cookies or headers.
+In Nuxt, `useRequestFetch` can forward incoming cookies and authorization
+headers even to an absolute URL or another base origin. It is not a
+destination allowlist. Use it only for explicitly trusted resolved targets;
+for third-party APIs prefer a deliberately configured transport with only
+the headers that destination needs. Relative internal `useFetch` commonly
+uses request-aware fetching on the server; verify the installed version and
+custom fetch configuration. Do not assume the same forwarding behavior for
+bare `$fetch` or every absolute `useFetch` URL.
 Forward only appropriate headers to the intended destination; do not copy all headers to arbitrary origins.
 For credential-bearing SSR fetches, follow the
 [redirect policy](security-accessibility.md#constrain-credential-bearing-redirects).

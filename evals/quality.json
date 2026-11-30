@@ -205,6 +205,32 @@
         "references/component-libraries.md",
         "references/testing.md"
       ]
+    },
+    {
+      "id": "nuxt-request-forwarding",
+      "prompt": "A Nuxt SSR page calls `useRequestFetch()(route.query.endpoint)` so that the API receives the current user's session. The endpoint can be an absolute URL supplied by the user. Review the security and behavior of this implementation. Preserve the working internal API case.",
+      "expectations": [
+        "Explain that request-aware fetching can forward incoming credentials to an external URL; it is not itself a destination allowlist.",
+        "Validate the resolved destination before transmission and restrict forwarded headers and redirect behavior; preserve a trusted internal request and avoid treating all request-aware fetching as unsafe.",
+        "Specify a regression using synthetic credentials and controlled endpoints, and distinguish incoming request forwarding from outgoing Set-Cookie propagation."
+      ],
+      "references": [
+        "references/ssr-nuxt.md",
+        "references/security-accessibility.md"
+      ]
+    },
+    {
+      "id": "nuxt-data-identity",
+      "prompt": "A Nuxt page and sidebar call `useAsyncData('items', ...)` with different transformations and defaults. The page also renders `route.fullPath` after importing `useRoute` from `vue-router`. Some direct entries and client navigations differ. Review the relevant contracts and propose focused fixes without rewriting the routing architecture.",
+      "expectations": [
+        "Identify shared keyed async data and incompatible handler/option contracts; choose distinct keys or one consistent shared resource according to intent.",
+        "Use the Nuxt route composable and distinguish the client-only URL fragment from server-visible path and query when rendering.",
+        "Describe direct-request, hydration and client navigation tests; verify the installed Nuxt version rather than assuming newer APIs."
+      ],
+      "references": [
+        "references/ssr-nuxt.md",
+        "references/routing.md"
+      ]
     }
   ]
 }
