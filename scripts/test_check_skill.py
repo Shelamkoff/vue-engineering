@@ -4,7 +4,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 
-from check_skill import validate_datasets
+import yaml
+
+from check_skill import validate_agent_metadata, validate_datasets
 
 
 class DatasetValidationTests(TestCase):
@@ -71,6 +73,84 @@ class DatasetValidationTests(TestCase):
         self.validate()
         (self.root / 'evals' / 'quality.json').write_text('{')
         self.assertTrue(validate_datasets(self.root, self.skill))
+
+
+class AgentMetadataTests(TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.skill = Path(temp.name) / 'vue-engineering'
+        (self.skill / 'agents').mkdir(parents=True)
+        (self.skill / 'assets').mkdir()
+        (self.skill / 'assets/icon.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        self.meta = {
+            'interface': {
+                'display_name': 'Vue Engineering',
+                'short_description': 'Design and review Vue applications',
+                'default_prompt': 'Use $vue-engineering to review this.',
+                'icon_small': 'assets/icon.svg',
+                'icon_large': 'assets/icon.svg',
+            },
+            'policy': {'allow_implicit_invocation': True},
+        }
+
+    def validate(self):
+        (self.skill / 'agents/openai.yaml').write_text(yaml.safe_dump(self.meta), encoding='utf-8')
+        return validate_agent_metadata(self.skill)
+
+    def test_valid_unrestricted_metadata(self):
+        self.assertEqual(self.validate(), [])
+
+    def test_supported_explicit_products(self):
+        self.meta['policy']['products'] = ['chatgpt', 'codex', 'atlas']
+        self.assertEqual(self.validate(), [])
+
+    def test_unsupported_product(self):
+        self.meta['policy']['products'] = ['codex', 'api']
+        self.assertIn('invalid agent products', self.validate())
+
+    def test_invalid_product_types(self):
+        for value in ('codex', [None], [12], {'codex': True}):
+            with self.subTest(value=value):
+                self.meta['policy']['products'] = value
+                self.assertIn('invalid agent products', self.validate())
+
+    def test_invalid_policy(self):
+        self.meta['policy'] = []
+        self.assertIn('agent policy must be a mapping', self.validate())
+
+    def test_implicit_invocation_requires_boolean(self):
+        self.meta['policy']['allow_implicit_invocation'] = 'true'
+        self.assertIn('allow_implicit_invocation must be boolean', self.validate())
+
+    def test_invalid_interface(self):
+        self.meta['interface'] = None
+        self.assertIn('agent interface must be a mapping', self.validate())
+
+    def test_wrong_skill_invocation(self):
+        self.meta['interface']['default_prompt'] = 'Use $vue-engineering-extra.'
+        self.assertIn('incorrect agent invocation', self.validate())
+
+    def test_missing_and_external_icon(self):
+        self.meta['interface']['icon_small'] = 'assets/missing.svg'
+        outside = self.skill.parent / 'icon.svg'
+        outside.write_text('<svg/>')
+        self.meta['interface']['icon_large'] = '../icon.svg'
+        errors = self.validate()
+        self.assertIn('missing or external icon: icon_small', errors)
+        self.assertIn('missing or external icon: icon_large', errors)
+
+    def test_invalid_svg(self):
+        (self.skill / 'assets/icon.svg').write_text('<html/>')
+        self.assertIn('invalid SVG root: icon_small', self.validate())
+
+    def test_invalid_yaml_is_reported(self):
+        (self.skill / 'agents/openai.yaml').write_text('interface: [')
+        self.assertTrue(validate_agent_metadata(self.skill)[0].startswith('invalid agent metadata:'))
+
+    def test_top_level_yaml_not_mapping(self):
+        self.meta = []
+        self.assertIn('agent metadata must be a mapping', self.validate())
 
 
 if __name__ == '__main__':
