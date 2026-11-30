@@ -133,6 +133,28 @@ verification of focus, layout, accessibility or hydration.
 The fixture does not establish a locked transitive dependency graph or a
 published package's consumer compatibility.
 
+### Nuxt integration and browser verification
+
+The isolated `tests/nuxt` fixture builds a real Nuxt 4.7.1 application using
+Node.js 24.15 or another compatible runtime. Its HTTP and Chromium tests
+exercise local request-aware fetching, restricted external fetching, outgoing
+cookie relay, SSR request isolation, shared async data, hydration and explicit
+refresh. The tests use synthetic credentials and only local loopback servers.
+The fixture is not a production authentication implementation or a complete
+Nuxt version matrix.
+
+```sh
+npm --prefix tests/nuxt install --ignore-scripts --no-save --package-lock=false
+npm --prefix tests/nuxt run build
+npm --prefix tests/nuxt exec -- playwright install chromium
+npm --prefix tests/nuxt test
+```
+
+Install browser system dependencies as needed on your platform. The HTTP
+checks can also run independently with `npm --prefix tests/nuxt run test:http`.
+Like the other fixtures, this is a pinned direct-dependency baseline, not a
+locked transitive graph.
+
 See [evaluation instructions](evals/README.md) for exporting both maintained
 case sets into Skill Creator formats, preserving reference expectations and
 comparing model behavior with and without the skill.

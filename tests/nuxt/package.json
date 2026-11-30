@@ -1,0 +1,14 @@
+{
+  "name": "vue-engineering-nuxt-integration",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "test": "node --test integration.test.mjs",
+    "test:http": "node --test --test-name-pattern='HTTP:' integration.test.mjs"
+  },
+  "devDependencies": {
+    "nuxt": "4.7.1",
+    "playwright": "1.65.1"
+  }
+}

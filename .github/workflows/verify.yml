@@ -117,3 +117,24 @@ jobs:
           npm --prefix evals/fixtures/controlled-field install --ignore-scripts --no-save --package-lock=false
       - name: Verify that the intentionally broken fixtures fail for the intended reasons
         run: node scripts/check_eval_fixtures.mjs
+
+  nuxt-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NUXT_TELEMETRY_DISABLED: '1'
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.15.0'
+      - run: npm --prefix tests/nuxt install --ignore-scripts --no-save --package-lock=false
+      - run: npm --prefix tests/nuxt run build
+      - name: Install Chromium for actual browser hydration
+        run: npm --prefix tests/nuxt exec -- playwright install --with-deps chromium
+      - name: Run Nuxt production-server and browser regressions
+        run: npm --prefix tests/nuxt test
+
