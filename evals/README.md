@@ -33,7 +33,20 @@ python -m scripts.run_eval --eval-set /path/to/evaluation-output/trigger-eval.js
 
 For a workflow expecting `evals/evals.json` within the skill, place the exported
 quality file there in a disposable evaluation copy of the skill, not the
-published runtime directory. Keep the case map with results so the numeric IDs
+published runtime directory. For fixture-based quality cases, also copy the
+repository's entire `evals/fixtures/` tree to `evals/fixtures/` inside that
+disposable skill copy. The exported `files` paths are relative to the skill
+root, as required by the evaluation schema. The exporter deliberately does
+not copy or execute fixture files.
+
+The fixture directories contain intentionally defective mini-projects.
+For an implementation evaluation, copy a case's project to a fresh writable
+working directory, install its dependencies there if available, and give the
+agent the same starting files and commands for both evaluation conditions.
+A regression or typecheck may fail before the requested fix; this is expected.
+Do not include these fixtures in the published skill.
+
+Keep the case map with results so the numeric IDs
 can be traced to the source cases. Check the installed evaluation tool's schema
 and flags; the exporter is not a bundled runner.
 

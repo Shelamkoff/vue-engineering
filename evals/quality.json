@@ -125,6 +125,45 @@
         "references/security-accessibility.md",
         "references/ssr-nuxt.md"
       ]
+    },
+    {
+      "id": "fixture-stale-loader",
+      "prompt": "Use the supplied route-loader fixture as a small isolated Vue project. Preserve its public state/stop API and fix stale success, stale error, and work after disposal. Inspect the existing regression tests, add a meaningful valid-use control if needed, and run npm test if available. Do not solve this by replacing Vue reactivity or changing the tests to accept stale data. Report unexecuted checks.",
+      "expectations": [
+        "After replacement a late result or rejection for A cannot affect B; ordinary B success is preserved.",
+        "Stopping prevents a pending completion and prevents future source changes from starting new work; cancellation is passed through to the loader.",
+        "The existing public state contract is preserved and the regression assertions are not weakened. Actual test execution or its blocker is reported."
+      ],
+      "references": [
+        "references/state-data.md",
+        "references/components-composables.md",
+        "references/testing.md"
+      ],
+      "files": [
+        "evals/fixtures/route-loader/package.json",
+        "evals/fixtures/route-loader/loader.ts",
+        "evals/fixtures/route-loader/loader.test.ts"
+      ]
+    },
+    {
+      "id": "fixture-controlled-field",
+      "prompt": "Use the supplied controlled-field Vue 3.5 fixture. It is intended to expose a required string model and a string-only consumer. Fix the contract and caller without broad casts or suppressing typechecking. Preserve ordinary text-field behavior, describe the runtime desynchronization of a default with an absent parent value, and run npm run typecheck if available.",
+      "expectations": [
+        "Child model is required and parent initializes a string; no child-only default silently desynchronizes the model.",
+        "Consumer uses a valid string ref and retains label/id and input semantics.",
+        "The SFC-aware typecheck is run or the exact blocker is disclosed; no any, double cast, or disabling strictness is used to make it pass."
+      ],
+      "references": [
+        "references/components-composables.md",
+        "references/typescript.md",
+        "references/testing.md"
+      ],
+      "files": [
+        "evals/fixtures/controlled-field/package.json",
+        "evals/fixtures/controlled-field/tsconfig.json",
+        "evals/fixtures/controlled-field/Field.vue",
+        "evals/fixtures/controlled-field/Consumer.vue"
+      ]
     }
   ]
 }

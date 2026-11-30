@@ -169,7 +169,9 @@ an explicitly requested fix.
 
 ## Load detailed guidance by task
 
-Read only the relevant references. For ordinary Vue feature work, start with
+Resolve reference paths relative to this skill's own directory, not the current
+project's working directory. Read only the relevant references. For ordinary
+Vue feature work, start with
 components/composables; add the others when the changed boundary requires them.
 
 | Task or risk | Reference |

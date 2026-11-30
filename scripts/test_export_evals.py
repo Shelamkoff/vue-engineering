@@ -60,6 +60,17 @@ class ExportTests(TestCase):
             for criterion in source['expectations']:
                 self.assertIn(criterion, exported['expected_output'])
 
+    def test_quality_fixture_paths_are_preserved(self):
+        fixture = self.root / 'evals/fixtures/sample.ts'
+        fixture.parent.mkdir()
+        fixture.write_text('export const x = 1')
+        self.quality[0]['files'] = ['evals/fixtures/sample.ts']
+        self.write_sources()
+        self.export()
+        self.assertEqual(self.read('evals.json')['evals'][0]['files'],
+                         ['evals/fixtures/sample.ts'])
+        self.assertEqual(fixture.read_text(), 'export const x = 1')
+
     def test_map_preserves_reference_expectations_and_source_ids(self):
         self.export()
         mapping = self.read('case-map.json')

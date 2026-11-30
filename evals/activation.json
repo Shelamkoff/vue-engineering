@@ -133,6 +133,59 @@
       "query": "The repository uses Vue only for an unrelated admin panel. Optimize this standalone backend SQL query; do not touch the frontend.",
       "should_trigger": false,
       "references": []
+    },
+    {
+      "query": "В открытом проекте Vue на TypeScript после закрытия диалога обработчик resize продолжает выполняться. Исправь только этот дефект.",
+      "should_trigger": true,
+      "references": [
+        "references/components-composables.md",
+        "references/testing.md"
+      ]
+    },
+    {
+      "query": "The active repository is a Vue app. In the selected file, switching rows rapidly sometimes displays details for the previous row. Reproduce and fix.",
+      "should_trigger": true,
+      "references": [
+        "references/state-data.md",
+        "references/testing.md"
+      ]
+    },
+    {
+      "query": "В контексте текущего Vue-проекта форма сбрасывает несохранённые изменения при фоновом обновлении. Проверь владельца состояния.",
+      "should_trigger": true,
+      "references": [
+        "references/state-data.md"
+      ]
+    },
+    {
+      "query": "Our Nuxt repository contains both a frontend and a standalone SQL migration. Review only the SQL migration, without changing application code.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "In a Vue monorepo, translate the user-facing privacy policy from English to Swedish. No code or implementation review is requested.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "Explain this generic TypeScript type from an unrelated command-line package. There are no components or Vue dependencies.",
+      "should_trigger": false,
+      "references": []
+    },
+    {
+      "query": "The open file is a .vue component. Please add keyboard dismissal and return focus when closing the overlay.",
+      "should_trigger": true,
+      "references": [
+        "references/security-accessibility.md",
+        "references/testing.md"
+      ]
+    },
+    {
+      "query": "The current Vue component library is published to npm. Its demo works, but the installed tarball cannot resolve its stylesheet.",
+      "should_trigger": true,
+      "references": [
+        "references/component-libraries.md"
+      ]
     }
   ]
 }

@@ -27,7 +27,7 @@ def export_evals(root, skill, output):
             'id': index,
             'prompt': case['prompt'],
             'expected_output': 'A result satisfying these criteria:\n- ' + '\n- '.join(expectations),
-            'files': [],
+            'files': case.get('files', []),
             'expectations': expectations,
         })
         case_map.append({'id': index, 'source_id': case['id'],

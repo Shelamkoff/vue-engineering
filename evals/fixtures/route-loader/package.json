@@ -1,0 +1,11 @@
+{
+  "name": "eval-route-loader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test loader.test.ts"
+  },
+  "devDependencies": {
+    "vue": "3.5.46"
+  }
+}

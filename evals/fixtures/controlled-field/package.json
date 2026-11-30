@@ -1,0 +1,13 @@
+{
+  "name": "eval-controlled-field",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vue": "3.5.46",
+    "typescript": "5.9.3",
+    "vue-tsc": "3.3.14"
+  }
+}

@@ -69,6 +69,33 @@ class DatasetValidationTests(TestCase):
         del self.quality[0]['prompt']
         self.assertTrue(self.validate())
 
+    def test_quality_fixture_valid(self):
+        fixture = self.root / 'evals/fixtures/example.ts'
+        fixture.parent.mkdir()
+        fixture.write_text('export const x = 1')
+        self.quality[0]['files'] = ['evals/fixtures/example.ts']
+        self.assertEqual(self.validate(), [])
+
+    def test_quality_fixture_missing(self):
+        self.quality[0]['files'] = ['evals/fixtures/missing.ts']
+        self.assertTrue(any('invalid fixture file' in error for error in self.validate()))
+
+    def test_quality_fixture_escape(self):
+        (self.root / 'evals/fixtures').mkdir()
+        self.quality[0]['files'] = ['evals/fixtures/../quality.json']
+        self.assertTrue(any('invalid fixture file' in error for error in self.validate()))
+
+    def test_quality_fixture_invalid_list(self):
+        self.quality[0]['files'] = 'evals/fixtures/example.ts'
+        self.assertTrue(any('invalid fixture files list' in error for error in self.validate()))
+
+    def test_quality_duplicate_fixture(self):
+        fixture = self.root / 'evals/fixtures/example.ts'
+        fixture.parent.mkdir()
+        fixture.write_text('export const x = 1')
+        self.quality[0]['files'] = ['evals/fixtures/example.ts'] * 2
+        self.assertTrue(any('duplicate fixture file' in error for error in self.validate()))
+
     def test_malformed_json(self):
         self.validate()
         (self.root / 'evals' / 'quality.json').write_text('{')

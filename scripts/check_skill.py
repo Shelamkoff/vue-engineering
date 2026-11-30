@@ -78,6 +78,20 @@ def validate_datasets(root, skill):
                     errors.append(f'{prefix}: negative activation cannot require references')
             else:
                 key = case.get('id')
+                files = case.get('files', [])
+                if not isinstance(files, list) or not all(nonempty(x) for x in files):
+                    errors.append(f'{prefix}: invalid fixture files list')
+                else:
+                    if len(files) != len(set(files)):
+                        errors.append(f'{prefix}: duplicate fixture file')
+                    fixture_root = (root / 'evals' / 'fixtures').resolve()
+                    for filename in files:
+                        dest = (root / filename).resolve()
+                        if (not filename.startswith('evals/fixtures/')
+                                or not dest.is_relative_to(fixture_root)
+                                or '..' in Path(filename).parts
+                                or not dest.is_file()):
+                            errors.append(f'{prefix}: invalid fixture file {filename}')
                 if not nonempty(case.get('prompt')):
                     errors.append(f'{prefix}: missing prompt')
                 expectations = case.get('expectations')
