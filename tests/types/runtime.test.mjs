@@ -16,7 +16,8 @@ for (const name of [
 }
 after(() => dom.window.close())
 
-const { createApp, defineComponent, h, nextTick, ref, shallowRef, useModel } = await import('vue')
+const { createApp, createSSRApp, defineComponent, h, nextTick, ref, shallowRef, Teleport, useModel } = await import('vue')
+const { renderToString } = await import('vue/server-renderer')
 const { parse, compileScript } = await import('vue/compiler-sfc')
 const { createPinia, disposePinia, storeToRefs } = await import('pinia')
 const { useSelectionStore } = await import('./generated/selection.ts')
@@ -165,4 +166,48 @@ test('Pinia store disposal retains state until the relevant entry is explicitly 
   assert.equal(fresh.count, 0)
   // Removing the registry state is not revocation of a retained old object.
   assert.deepEqual(old.ids, ['private-A'])
+})
+
+test('SSR Teleport markup hydrates in a dedicated container and keeps its existing node', async t => {
+  const Root = defineComponent({
+    setup() {
+      const count = ref(0)
+      return () => h(Teleport, { to: '#ssr-teleported' }, [
+        h('button', { onClick: () => { count.value++ } }, String(count.value)),
+      ])
+    },
+  })
+  const context = {}
+  const serverHtml = await renderToString(createSSRApp(Root), context)
+  assert.doesNotMatch(serverHtml, /<button/)
+  assert.match(context.teleports['#ssr-teleported'], /<button>0<\/button>/)
+
+  const root = document.createElement('div')
+  const target = document.createElement('div')
+  target.id = 'ssr-teleported'
+  root.innerHTML = serverHtml
+  target.innerHTML = context.teleports['#ssr-teleported']
+  document.body.append(root, target)
+  const serverButton = target.querySelector('button')
+  assert.ok(serverButton)
+  const client = createSSRApp(Root)
+  const warnings = []
+  client.config.warnHandler = message => warnings.push(message)
+  let mounted = false
+  t.after(() => {
+    if (mounted) client.unmount()
+    root.remove()
+    target.remove()
+  })
+  client.mount(root)
+  mounted = true
+  assert.equal(target.querySelector('button'), serverButton, 'hydrate, do not replace the server node')
+  assert.deepEqual(warnings, [])
+  serverButton.click()
+  await nextTick()
+  assert.equal(serverButton.textContent, '1')
+  assert.equal(root.querySelector('button'), null)
+  client.unmount()
+  mounted = false
+  assert.equal(target.querySelector('button'), null, 'teleported content is removed on unmount')
 })

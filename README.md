@@ -123,8 +123,13 @@ runtime regression suite. Its runtime tests compile the extracted SFCs with
 Vue's compiler and mount them in a simulated DOM, checking prop updates,
 accepted model edits, event/slot behavior and exposed methods. They also
 exercise the extracted Pinia store, including reset, instance isolation
-and the state retained after store disposal. DOM simulation does not verify
-native browser focus, layout, accessibility conformance or hydration.
+and the state retained after store disposal. A separate Node SSR process
+checks overlapping request-owned Pinia state, server-prefetch lifecycle,
+Teleport placement and text escaping. A simulated-DOM integration check
+hydrates an actual Teleport renderer result, preserves the existing node
+and exercises interaction and teardown. These are not a full Nuxt
+integration, a payload serialization security test, or a real-browser
+verification of focus, layout, accessibility or hydration.
 The fixture does not establish a locked transitive dependency graph or a
 published package's consumer compatibility.
 

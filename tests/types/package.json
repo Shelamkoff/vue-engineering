@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "node extract.mjs && vue-tsc --noEmit -p tsconfig.json",
-    "test:runtime": "node extract.mjs && node --experimental-strip-types --test runtime.test.mjs"
+    "test:runtime": "node extract.mjs && node --experimental-strip-types --test runtime.test.mjs ssr.test.mjs"
   },
   "devDependencies": {
     "vue": "3.5.46",
