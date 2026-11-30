@@ -63,7 +63,7 @@ before(async () => {
   base = 'http://' + host + ':' + port
   child = spawn(process.execPath, [join(here, '.output/server/index.mjs')], {
     cwd: here,
-    env: { ...process.env, HOST: host, PORT: String(port), NUXT_AUDIT_ORIGIN: 'http://' + host + ':' + upstream.address().port },
+    env: { ...process.env, HOST: host, PORT: String(port), NUXT_AUDIT_ORIGIN: 'http://' + host + ':' + upstream.address().port, NUXT_AUDIT_PRIVATE: 'fixture-private-config-marker' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   child.stdout.on('data', chunk => { logs += chunk })
@@ -260,4 +260,28 @@ test('Chromium: relayed cookies reach the next browser request without exposing 
   assert.doesNotMatch(visible, /audit_session=/)
   assert.match(visible, /audit_preference=renewed-pref/)
   assert.match(visible, /audit_existing=retained/)
+})
+
+test('Chromium: Nuxt payload preserves inert untrusted text and exposes only public runtime config', { timeout: 30000 }, async t => {
+  const { chromium } = await import('playwright')
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const browserPage = await browser.newPage()
+  const errors = []
+  browserPage.on('pageerror', error => errors.push(error.message))
+  const marker = '</script><div id="audit-payload-breakout">synthetic</div>&'
+  const response = await browserPage.goto(base + '/payload?text=' + encodeURIComponent(marker))
+  assert.equal(response.status(), 200)
+  const html = await response.text()
+  assert.doesNotMatch(html, /<div id="audit-payload-breakout">/)
+  assert.doesNotMatch(html, /fixture-private-config-marker/)
+  assert.match(html, /fixture-public-config/)
+  await browserPage.locator('#private-visible').filter({ hasText: /^false$/ }).waitFor()
+  assert.equal(await browserPage.locator('#server-configured').textContent(), 'true')
+  assert.equal(await browserPage.locator('#public-config').textContent(), 'fixture-public-config')
+  assert.equal(await browserPage.locator('#audit-payload-breakout').count(), 0)
+  await browserPage.locator('#reveal-payload').click()
+  assert.equal(await browserPage.locator('#payload-value').textContent(), marker)
+  assert.equal(await browserPage.locator('#audit-payload-breakout').count(), 0)
+  assert.deepEqual(errors, [])
 })

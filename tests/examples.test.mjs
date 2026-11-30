@@ -3,9 +3,9 @@ import { after, test } from 'node:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { createApp, effectScope, nextTick, ref, watch } from 'vue'
+import { computed, createApp, effectScope, nextTick, reactive, ref, version, watch, watchEffect } from 'vue'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { createMemoryHistory, createRouter, useRoute } from 'vue-router'
+import { createMemoryHistory, createRouter, isNavigationFailure, NavigationFailureType, useRoute } from 'vue-router'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const references = join(here, '..', 'skills', 'vue-engineering', 'references')
@@ -400,4 +400,60 @@ test('Vue Query example cancels the last observer and rejects ignored abort comp
   assert.deepEqual(calls.map(call => call.key), ['A', 'B', 'C'])
   assert.equal(cache.getQueryData(['product', 'C']), undefined)
   assert.deepEqual(cache.getQueryData(['product', 'B']), { id: 'B', name: 'Product B' })
+})
+
+test('Vue Router distinguishes aborted and duplicate navigations from success, redirects and thrown errors', async () => {
+  const component = { render: () => null }
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: ['/start', '/blocked', '/target', '/redirected', '/error'].map(path => ({ path, component })),
+  })
+  await router.push('/start')
+  await router.isReady()
+  const error = new Error('guard error')
+  const reported = []
+  router.onError(value => reported.push(value))
+  router.beforeEach(to => {
+    if (to.path === '/blocked') return false
+    if (to.path === '/redirected') return '/target'
+    if (to.path === '/error') throw error
+  })
+  const aborted = await router.push('/blocked')
+  assert.equal(isNavigationFailure(aborted, NavigationFailureType.aborted), true)
+  assert.equal(router.currentRoute.value.path, '/start')
+  const duplicate = await router.push('/start')
+  assert.equal(isNavigationFailure(duplicate, NavigationFailureType.duplicated), true)
+  assert.equal(await router.push('/redirected'), undefined)
+  assert.equal(router.currentRoute.value.path, '/target')
+  await assert.rejects(router.push('/error'), value => value === error)
+  assert.deepEqual(reported, [error])
+  assert.equal(router.currentRoute.value.path, '/target')
+  assert.equal(await router.push('/start'), undefined)
+  assert.equal(router.currentRoute.value.path, '/start')
+})
+
+test('computed stability follows the Vue version and does not suppress independently tracked sources', async t => {
+  const scope = effectScope()
+  t.after(() => scope.stop())
+  const n = ref(0)
+  const nested = reactive({ label: 'A' })
+  const parity = computed(() => n.value % 2)
+  const sameObject = computed(() => { void n.value; return nested })
+  const seen = []
+  const labels = []
+  scope.run(() => {
+    watchEffect(() => { seen.push(parity.value) })
+    watchEffect(() => { labels.push(sameObject.value.label) })
+  })
+  n.value = 2
+  await nextTick()
+  const minor = Number(version.split('.')[1])
+  assert.deepEqual(seen, minor >= 4 ? [0] : [0, 0])
+  assert.deepEqual(labels, minor >= 4 ? ['A'] : ['A', 'A'])
+  nested.label = 'B'
+  await nextTick()
+  assert.equal(labels.at(-1), 'B')
+  n.value = 3
+  await nextTick()
+  assert.equal(seen.at(-1), 1)
 })

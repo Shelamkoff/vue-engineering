@@ -232,6 +232,32 @@
         "references/ssr-nuxt.md",
         "references/routing.md"
       ]
+    },
+    {
+      "id": "navigation-outcomes",
+      "prompt": "A Vue Router 4 editor awaits `router.push('/done')` and then closes its unsaved-work dialog. A guard may abort, redirect to login or throw. Audit the behavior without changing the existing guard policy.",
+      "expectations": [
+        "Distinguish a resolved navigation failure from a rejected promise and a successful redirect.",
+        "Inspect the navigation result and actual final route before a destination-dependent action; preserve the dialog when the requested transition did not happen.",
+        "Provide tests for successful, blocked, redirected and thrown-error navigation."
+      ],
+      "references": [
+        "references/routing.md",
+        "references/testing.md"
+      ]
+    },
+    {
+      "id": "payload-boundary",
+      "prompt": "An SSR Vue integration embeds `JSON.stringify(state)` inside a `<script type=\"application/json\">` and assumes it is safe because it cannot execute. The state contains arbitrary user text. A Nuxt consumer also stores its private API credential in runtimeConfig.public. Audit both boundaries and give a focused correction.",
+      "expectations": [
+        "Explain HTML parser termination of script elements independently of JavaScript execution and recommend an embedding-safe framework serializer or escaping.",
+        "Keep the credential in server-only configuration and prevent explicit copying into payloads and responses; distinguish public configuration from secrets.",
+        "Verify exact text round-trip, absence of injected markup and absence of the synthetic secret from browser assets/payloads, without actual credentials."
+      ],
+      "references": [
+        "references/ssr-nuxt.md",
+        "references/security-accessibility.md"
+      ]
     }
   ]
 }

@@ -16,7 +16,7 @@ for (const name of [
 }
 after(() => dom.window.close())
 
-const { createApp, createSSRApp, defineComponent, h, nextTick, ref, shallowRef, Teleport, useModel } = await import('vue')
+const { createApp, createSSRApp, defineComponent, h, nextTick, ref, shallowRef, Teleport, useId, useModel } = await import('vue')
 const { renderToString } = await import('vue/server-renderer')
 const { parse, compileScript } = await import('vue/compiler-sfc')
 const { createPinia, disposePinia, storeToRefs } = await import('pinia')
@@ -210,4 +210,43 @@ test('SSR Teleport markup hydrates in a dedicated container and keeps its existi
   client.unmount()
   mounted = false
   assert.equal(target.querySelector('button'), null, 'teleported content is removed on unmount')
+})
+
+test('application-specific useId prefixes prevent collisions and remain stable during hydration', async t => {
+  const Component = defineComponent({
+    setup() {
+      const first = useId()
+      const second = useId()
+      return () => h('div', [
+        h('label', { for: first }, 'First'), h('input', { id: first }),
+        h('label', { for: second }, 'Second'), h('input', { id: second }),
+      ])
+    },
+  })
+  function app(prefix) {
+    const instance = createSSRApp(Component)
+    if (prefix !== undefined) instance.config.idPrefix = prefix
+    return instance
+  }
+  // Two independent apps start with the same default ID namespace.
+  assert.equal(await renderToString(app()), await renderToString(app()))
+  const ids = []
+  for (const prefix of ['widget-a', 'widget-b']) {
+    const root = document.createElement('div')
+    root.innerHTML = await renderToString(app(prefix))
+    document.body.appendChild(root)
+    const inputs = [...root.querySelectorAll('input')]
+    const initialIds = inputs.map(el => el.id)
+    const client = app(prefix)
+    const warnings = []
+    client.config.warnHandler = message => warnings.push(message)
+    client.mount(root)
+    t.after(() => { client.unmount(); root.remove() })
+    assert.deepEqual(warnings, [])
+    assert.deepEqual([...root.querySelectorAll('input')], inputs)
+    assert.deepEqual(inputs.map(el => el.id), initialIds)
+    assert.deepEqual([...root.querySelectorAll('label')].map(el => el.htmlFor), initialIds)
+    ids.push(...initialIds)
+  }
+  assert.equal(new Set(ids).size, 4)
 })
