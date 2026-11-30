@@ -6,7 +6,7 @@ from unittest import TestCase, main
 
 import yaml
 
-from check_skill import validate_agent_metadata, validate_datasets
+from check_skill import load_metadata, validate_agent_metadata, validate_datasets
 
 
 class DatasetValidationTests(TestCase):
@@ -175,9 +175,32 @@ class AgentMetadataTests(TestCase):
         (self.skill / 'agents/openai.yaml').write_text('interface: [')
         self.assertTrue(validate_agent_metadata(self.skill)[0].startswith('invalid agent metadata:'))
 
+    def test_duplicate_policy_key_is_not_silently_overwritten(self):
+        raw = yaml.safe_dump(self.meta)
+        raw = raw.replace('  allow_implicit_invocation: true',
+                          '  allow_implicit_invocation: false\n  allow_implicit_invocation: true')
+        (self.skill / 'agents/openai.yaml').write_text(raw, encoding='utf-8')
+        errors = validate_agent_metadata(self.skill)
+        self.assertTrue(any('duplicate metadata key: allow_implicit_invocation' in error
+                            for error in errors))
+
     def test_top_level_yaml_not_mapping(self):
         self.meta = []
         self.assertIn('agent metadata must be a mapping', self.validate())
+
+
+class MetadataLoaderTests(TestCase):
+    def test_valid_nested_metadata(self):
+        self.assertEqual(load_metadata('name: vue-engineering\nmetadata:\n  category: frontend\n'),
+                         {'name': 'vue-engineering', 'metadata': {'category': 'frontend'}})
+
+    def test_duplicate_frontmatter_key(self):
+        with self.assertRaisesRegex(yaml.YAMLError, 'duplicate metadata key: name'):
+            load_metadata('name: invalid\nname: vue-engineering\n')
+
+    def test_nonstring_key(self):
+        with self.assertRaisesRegex(yaml.YAMLError, 'metadata keys must be strings'):
+            load_metadata('policy:\n  42: true\n')
 
 
 if __name__ == '__main__':

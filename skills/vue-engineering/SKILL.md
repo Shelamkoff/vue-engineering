@@ -9,8 +9,8 @@ description: >-
   modules, vertical slices, Clean Architecture). Use whenever a task concerns
   a Vue or Nuxt codebase or a new Vue project, even without an explicit skill
   invocation: architecture selection, implementation plans, small bug fixes,
-  reviews, and incremental Options API or JavaScript migrations. Not for
-  unrelated backend TypeScript or visual styling critique alone.
+  reviews, and incremental Options API or JavaScript migrations. Not for unrelated backend or infrastructure work, translation, or visual
+  critique alone, even inside a Vue repository.
 license: MIT
 ---
 

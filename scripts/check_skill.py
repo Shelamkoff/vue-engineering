@@ -17,6 +17,30 @@ MD = MarkdownIt('commonmark').enable('table')
 NAME = 'vue-engineering'
 
 
+class MetadataLoader(yaml.SafeLoader):
+    """Metadata has unambiguous string keys, including nested mappings."""
+
+    def construct_mapping(self, node, deep=False):
+        self.flatten_mapping(node)
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if not isinstance(key, str):
+                raise yaml.constructor.ConstructorError(
+                    'while reading metadata', node.start_mark,
+                    'metadata keys must be strings', key_node.start_mark)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    'while reading metadata', node.start_mark,
+                    f'duplicate metadata key: {key}', key_node.start_mark)
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def load_metadata(text):
+    return yaml.load(text, Loader=MetadataLoader)
+
+
 def slug(text):
     return re.sub(r'[^\w\- ]', '', text.lower()).replace(' ', '-')
 
@@ -127,7 +151,7 @@ def validate_agent_metadata(skill):
             errors.append(message)
 
     try:
-        meta = yaml.safe_load((skill / 'agents/openai.yaml').read_text(encoding='utf-8'))
+        meta = load_metadata((skill / 'agents/openai.yaml').read_text(encoding='utf-8'))
     except (OSError, UnicodeError, yaml.YAMLError) as exc:
         return [f'invalid agent metadata: {exc}']
     if not isinstance(meta, dict):
@@ -189,7 +213,7 @@ def main():
         print('missing frontmatter', file=sys.stderr)
         return 1
     try:
-        data = yaml.safe_load(match.group(1))
+        data = load_metadata(match.group(1))
     except yaml.YAMLError as exc:
         print(f'invalid frontmatter: {exc}', file=sys.stderr)
         return 1
