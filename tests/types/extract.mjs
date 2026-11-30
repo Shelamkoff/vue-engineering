@@ -10,6 +10,7 @@ mkdirSync(output, { recursive: true })
 
 const examples = [
   ['state-data.md', 'ts', 'export function useRecord(', 'record.ts'],
+  ['state-data.md', 'ts', 'export function useProduct(', 'product.ts'],
   ['state-data.md', 'ts', 'export const useSelectionStore', 'selection.ts'],
   ['routing.md', 'ts', 'export function useRouteUser(', 'route.ts'],
   ['typescript.md', 'ts', 'export function decodeUserSummary(', 'decode.ts'],

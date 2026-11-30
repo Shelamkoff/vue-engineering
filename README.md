@@ -81,7 +81,8 @@ resolve tooling dependencies locally; the fixture does not claim a locked
 reproducible transitive dependency graph. The Vue suite extracts the actual
 TypeScript examples, using a reactive route object rather than a full router.
 The cache suite tests Query Core semantics, not an application authentication
-flow. The redirect suite uses only local servers and synthetic data, not a
+flow. The Vue suite also exercises the actual Vue Query adapter and the
+extracted key-bound query example with two simultaneous observers. The redirect suite uses only local servers and synthetic data, not a
 particular Nuxt adapter. Node's type stripping executes TypeScript but does not
 typecheck it; use real Vue/SFC-aware type checks for component and public-type
 contracts. Run installation discovery separately with

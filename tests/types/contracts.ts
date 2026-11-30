@@ -4,6 +4,7 @@ import type { ComponentExposed } from 'vue-component-type-helpers'
 import ControlledField from './generated/ControlledField.vue'
 import ItemAction from './generated/ItemAction.vue'
 import { useRecord } from './generated/record'
+import { useProduct } from './generated/product'
 import { useRouteUser } from './generated/route'
 import { decodeUserSummary } from './generated/decode'
 import { useSelectionStore } from './generated/selection'
@@ -47,3 +48,14 @@ declare const action: ComponentExposed<typeof ItemAction>
 action.select()
 // @ts-expect-error the exposed method does not accept a replacement item
 action.select({ id: 'A' })
+
+const product = useProduct(ref('A'), async (id, signal) => {
+  const productId: string = id
+  const canceled: boolean = signal.aborted
+  void canceled
+  return { id: productId, name: 'Product' }
+})
+const productName: string | undefined = product.data.value?.name
+void productName
+// @ts-expect-error the query loader must return a product summary
+useProduct('A', async id => ({ id }))

@@ -10,6 +10,7 @@
     "pinia": "3.0.4",
     "typescript": "5.9.3",
     "vue-tsc": "3.3.13",
-    "vue-component-type-helpers": "3.3.13"
+    "vue-component-type-helpers": "3.3.13",
+    "@tanstack/vue-query": "5.108.4"
   }
 }

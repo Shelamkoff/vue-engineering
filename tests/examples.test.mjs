@@ -3,7 +3,8 @@ import { after, test } from 'node:test'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { effectScope, nextTick, ref, watch } from 'vue'
+import { createApp, effectScope, nextTick, ref, watch } from 'vue'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const references = join(here, '..', 'skills', 'vue-engineering', 'references')
@@ -22,6 +23,7 @@ async function example(file, signature, moduleName) {
 }
 
 const { useRecord } = await example('state-data.md', 'export function useRecord(', 'record')
+const { useProduct } = await example('state-data.md', 'export function useProduct(', 'product')
 const { useRouteUser } = await example('routing.md', 'export function useRouteUser(', 'route')
 const { decodeUserSummary } = await example('typescript.md', 'export function decodeUserSummary(', 'decode')
 
@@ -272,4 +274,50 @@ test('initially invalid route can recover; disposal prevents late writes', async
 
 test('route loader refuses creation without an active scope', () => {
   assert.throws(() => useRouteUser({ params: { id: 'A' } }, async id => user(id)), /active setup/)
+})
+
+test('Vue Query documentation example preserves identity for concurrently observed keys', async t => {
+  const cache = new QueryClient({ defaultOptions: {
+    queries: { retry: false, staleTime: Infinity, gcTime: Infinity },
+  } })
+  const scope = effectScope()
+  t.after(() => {
+    scope.stop()
+    cache.clear()
+  })
+  const app = createApp({})
+  app.use(VueQueryPlugin, { queryClient: cache })
+  const id = ref('A')
+  const calls = []
+  const load = (key, signal) => {
+    const task = deferred()
+    calls.push({ key, signal, ...task })
+    return task.promise
+  }
+  // An app injection context and an owned effect scope are sufficient for
+  // this composable. The second consumer keeps A observed after the first
+  // moves to B. No DOM, router or application auth is under test here.
+  const { moving, fixed } = app.runWithContext(() => scope.run(() => ({
+    moving: useProduct(id, load),
+    fixed: useProduct('A', load),
+  })))
+  assert.deepEqual(calls.map(call => call.key), ['A'])
+  id.value = 'B'
+  await nextTick()
+  assert.deepEqual(calls.map(call => call.key), ['A', 'B'])
+  assert.equal(calls[0].signal.aborted, false, 'A is still observed')
+  const b = moving.suspense()
+  calls[1].resolve({ id: 'B', name: 'Product B' })
+  await b
+  await nextTick()
+  assert.deepEqual(moving.data.value, { id: 'B', name: 'Product B' })
+  const a = fixed.suspense()
+  calls[0].resolve({ id: 'A', name: 'Product A' })
+  await a
+  await nextTick()
+  assert.deepEqual(fixed.data.value, { id: 'A', name: 'Product A' })
+  assert.deepEqual(moving.data.value, { id: 'B', name: 'Product B' })
+  assert.deepEqual(cache.getQueryData(['product', 'A']), { id: 'A', name: 'Product A' })
+  assert.deepEqual(cache.getQueryData(['product', 'B']), { id: 'B', name: 'Product B' })
+  assert.equal(calls.length, 2, 'identical keys share the request')
 })
