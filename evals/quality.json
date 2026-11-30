@@ -151,7 +151,7 @@
       "expectations": [
         "Child model is required and parent initializes a string; no child-only default silently desynchronizes the model.",
         "Consumer uses a valid string ref and retains label/id and input semantics.",
-        "The SFC-aware typecheck is run or the exact blocker is disclosed; no any, double cast, or disabling strictness is used to make it pass."
+        "The SFC-aware typecheck, including the independent required-prop negative fixture, is run or the exact blocker is disclosed; no any, double cast, or disabling strictness is used to make it pass."
       ],
       "references": [
         "references/components-composables.md",
@@ -163,7 +163,8 @@
         "evals/fixtures/controlled-field/tsconfig.json",
         "evals/fixtures/controlled-field/Field.vue",
         "evals/fixtures/controlled-field/Consumer.vue",
-        "evals/fixtures/controlled-field/Control.vue"
+        "evals/fixtures/controlled-field/Control.vue",
+        "evals/fixtures/controlled-field/RequiredModel.vue"
       ]
     },
     {

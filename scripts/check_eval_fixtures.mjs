@@ -23,14 +23,20 @@ function run(name, args, expectedStatus) {
 const route = run('route-loader', [
   '--experimental-strip-types', '--test', '--test-reporter=tap', 'loader.test.ts',
 ], 1)
-assert.match(route, /^ok \d+ - normal request exposes loading then success$/m)
+for (const name of ['normal request exposes loading then success', 'normal request exposes its own error']) {
+  assert.ok(route.split('\n').some(line => /^ok \d+ - /.test(line) && line.endsWith(name)),
+    'missing valid-use control: ' + name)
+}
 // Node's TAP reporter can wrap a failed deep equality in ERR_TEST_FAILURE
 // rather than ERR_ASSERTION. Match each test's distinctive assertion message
 // inside its own failed block, not a reporter-specific error code.
 for (const [name, message] of [
-  ['B wins over late A success and A is canceled', 'late A success must not overwrite B'],
+  ['B wins over late A success', 'late A success must not overwrite B'],
+  ['replacement cancels obsolete transport', 'replacement must abort A'],
   ['old rejection cannot clear B loading state', 'stale rejection must not clear current request'],
-  ['explicit stop cancels pending work and forbids later writes and starts', 'a stopped loader is not pending'],
+  ['explicit stop clears pending status', 'a stopped loader is not pending'],
+  ['explicit stop cancels pending transport', 'stop must abort its request'],
+  ['explicit stop forbids late writes and new requests', 'stop must prevent late state writes'],
 ]) {
   const block = route.split(/^# Subtest: /m).find(part => part.startsWith(name + '\n'))
   assert.ok(block, 'missing expected test: ' + name)
@@ -38,9 +44,9 @@ for (const [name, message] of [
     'missing expected regression failure: ' + name)
   assert.ok(block.includes('\n    ' + message), 'wrong failure reason: ' + name)
 }
-assert.match(route, /^# tests 4$/m)
-assert.match(route, /^# pass 1$/m)
-assert.match(route, /^# fail 3$/m)
+assert.match(route, /^# tests 8$/m)
+assert.match(route, /^# pass 2$/m)
+assert.match(route, /^# fail 6$/m)
 assert.match(route, /^# cancelled 0$/m)
 assert.match(route, /^# skipped 0$/m)
 
@@ -48,9 +54,13 @@ const field = run('controlled-field', [
   'node_modules/vue-tsc/bin/vue-tsc.js', '--noEmit', '-p', 'tsconfig.json',
 ], 2)
 const diagnostics = field.split('\n').filter(line => /\berror TS\d+:/.test(line))
-assert.ok(diagnostics.length > 0, 'expected a model binding diagnostic')
-assert.ok(diagnostics.every(line => /^Consumer\.vue\(\d+,\d+\): error TS2322:/.test(line)),
-  'unexpected type diagnostic outside the intentionally invalid model binding')
+assert.ok(diagnostics.some(line => /^Consumer\.vue\(\d+,\d+\): error TS2322:/.test(line)),
+  'expected an invalid model binding diagnostic')
+assert.ok(diagnostics.some(line => /^RequiredModel\.vue\(\d+,\d+\): error TS2578:/.test(line)),
+  'expected the missing required-model contract to be detected')
+assert.ok(diagnostics.every(line => /^Consumer\.vue\(\d+,\d+\): error TS2322:/.test(line) ||
+  /^RequiredModel\.vue\(\d+,\d+\): error TS2578:/.test(line)),
+  'unexpected type diagnostic outside the two intentionally broken contracts')
 assert.match(field, /number/)
 assert.match(field, /string/)
 

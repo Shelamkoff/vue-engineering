@@ -44,8 +44,11 @@ For an implementation evaluation, copy a case's project to a fresh writable
 working directory, install its dependencies there if available, and give the
 agent the same starting files and commands for both evaluation conditions.
 The intentionally broken baseline must fail for the intended reasons; the
-repository's fixture-check script verifies the initial failures and a valid-use
-control. This is separate from grading a repaired project or executing a model.
+repository's fixture-check script verifies the initial failures and valid-use
+controls. The route fixture checks stale success, stale rejection, replacement
+cancellation and stop obligations separately. The model fixture independently
+checks the caller's value type and the child's required public model prop;
+fixing only the caller must not make the entire fixture typecheck. This is separate from grading a repaired project or executing a model.
 Run it with the fixture dependencies installed:
 
 ```sh

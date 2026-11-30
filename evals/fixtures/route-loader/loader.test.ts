@@ -27,7 +27,18 @@ test('normal request exposes loading then success', async t => {
   assert.deepEqual(f.state.value, { loading: false, data: 'A result', error: null })
 })
 
-test('B wins over late A success and A is canceled', async t => {
+test('normal request exposes its own error', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  const error = new Error('current failure')
+  f.calls[0]!.reject(error)
+  await settle()
+  assert.equal(f.state.value.loading, false)
+  assert.equal(f.state.value.data, null)
+  assert.equal(f.state.value.error, error)
+})
+
+test('B wins over late A success', async t => {
   const f = fixture()
   t.after(f.stop)
   f.id.value = 'B'
@@ -38,7 +49,16 @@ test('B wins over late A success and A is canceled', async t => {
   await settle()
   assert.deepEqual(f.state.value, { loading: false, data: 'B result', error: null },
     'late A success must not overwrite B')
-  assert.equal(f.calls[0]!.signal.aborted, true)
+})
+
+test('replacement cancels obsolete transport', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  f.id.value = 'B'
+  await nextTick()
+  assert.deepEqual(f.calls.map(call => call.key), ['A', 'B'])
+  assert.equal(f.calls[0]!.signal.aborted, true, 'replacement must abort A')
+  assert.equal(f.calls[1]!.signal.aborted, false, 'replacement must not abort B')
 })
 
 test('old rejection cannot clear B loading state', async t => {
@@ -55,15 +75,28 @@ test('old rejection cannot clear B loading state', async t => {
   assert.deepEqual(f.state.value, { loading: false, data: 'B result', error: null })
 })
 
-test('explicit stop cancels pending work and forbids later writes and starts', async () => {
+test('explicit stop clears pending status', async t => {
   const f = fixture()
+  t.after(f.stop)
   f.stop()
   assert.equal(f.state.value.loading, false, 'a stopped loader is not pending')
+})
+
+test('explicit stop cancels pending transport', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  f.stop()
+  assert.equal(f.calls[0]!.signal.aborted, true, 'stop must abort its request')
+})
+
+test('explicit stop forbids late writes and new requests', async t => {
+  const f = fixture()
+  t.after(f.stop)
+  f.stop()
   const snapshot = { ...f.state.value }
   f.calls[0]!.resolve('late')
   f.id.value = 'B'
   await settle()
-  assert.deepEqual(f.state.value, snapshot)
-  assert.equal(f.calls.length, 1)
-  assert.equal(f.calls[0]!.signal.aborted, true)
+  assert.equal(f.calls.length, 1, 'stop must prevent new requests')
+  assert.deepEqual(f.state.value, snapshot, 'stop must prevent late state writes')
 })
