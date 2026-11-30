@@ -47,8 +47,11 @@ do not add arbitrary timeouts to compensate for an unexplained lifecycle problem
 
 ### Watch only the changes that matter
 
-A watch on a reactive object tracks nested mutations; a getter returning an
-object normally tracks replacement unless deep watching is requested. In a
+A watch on a deeply reactive object tracks nested reactive mutations by
+default; a getter returning an object normally tracks replacement unless
+deep watching is requested. Deep traversal does not turn raw or shallow
+nested objects into reactive sources. Inspect the graph's actual proxy/ref
+boundaries before attributing a missing update to the watcher. In a
 deep watcher, old and new values can be the same object on a nested mutation;
 do not infer the changed field from their identity. Prefer specific reactive
 sources for a narrow effect; use deep traversal only when the contract

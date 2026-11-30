@@ -165,6 +165,19 @@
         "evals/fixtures/controlled-field/Consumer.vue",
         "evals/fixtures/controlled-field/Control.vue"
       ]
+    },
+    {
+      "id": "query-key-identity",
+      "prompt": "A Vue product list uses `queryKey: computed(() => ['product', id.value])` and `queryFn: async () => { await waitForTransport(); return fetchProduct(id.value) }`. During that wait, the selected ID changes. A later return to the previous product shows the wrong cached item. Audit and fix the contract without removing the cache or disabling reactivity.",
+      "expectations": [
+        "Explain how an operation can read B after an asynchronous boundary and populate A's cache entry even with reactive distinct keys.",
+        "Use the resolved query key or an equivalent immutable request input and propagate supported cancellation; do not mandate rewriting a closure that already captures the correct inputs.",
+        "Test delayed A and B fetches and inspect both stored entries; distinguish public-resource key correctness from authorization context isolation."
+      ],
+      "references": [
+        "references/state-data.md",
+        "references/testing.md"
+      ]
     }
   ]
 }

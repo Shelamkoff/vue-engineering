@@ -98,6 +98,49 @@ Preserve refs/getters in reactive query options instead of taking an accidental 
 For a plain-value input, document whether later changes require an explicit new request.
 Handle initial loading, refreshing, empty results, errors, and retained previous data intentionally.
 
+### Bind the operation to the key it will populate
+
+In TanStack Query, distinguish the reactive inputs that select a query from the
+resolved key attached to a particular fetch. For asynchronous functions, retries
+or delayed execution, use the query function context's resolved `queryKey` (or
+an equivalent immutable input bound to that operation). Otherwise a function
+can read B's current filter after an await and store B's response under A's key,
+even if the observer and the keys are individually correct. A reactive getter
+used for key construction is not a request snapshot.
+
+For example, with TanStack Vue Query v5 and a Vue 3.3+ source:
+
+```ts
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+
+type ProductSummary = { readonly id: string; readonly name: string }
+
+export function useProduct(
+  id: MaybeRefOrGetter<string>,
+  load: (id: string, signal: AbortSignal) => Promise<ProductSummary>,
+) {
+  return useQuery({
+    queryKey: computed(() => ['product', toValue(id)] as const),
+    queryFn: ({ queryKey: [, requestedId], signal }) => load(requestedId, signal),
+  })
+}
+```
+
+This example assumes a valid ID and a validated response from the loader. It
+represents a public or already-isolated resource. For private data, bind
+credentials, operation lifetime and cache identity to the same authorization
+context; a resolved ID alone does not prevent cross-session leakage.
+Do not require rewriting a closure that already captures the correct immutable
+request inputs. Test the stored entries for two distinct keys, not only the
+currently visible result.
+
+For TanStack Query v5, a successful query must not resolve to `undefined`;
+use a documented empty value such as `null` when appropriate. For disabled
+queries, distinguish the absence of data from an active initial fetch; a
+pending status alone is not proof that a request is running. Check status and
+fetch-status semantics against the installed major.
+
 ## Prevent stale writes
 
 Decide whether repeated requests replace, queue, deduplicate, or run independently.

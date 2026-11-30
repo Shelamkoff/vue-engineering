@@ -36,7 +36,9 @@ Choose a documented response to invalid input: reject, redirect to a canonical
 URL, show not-found, or use a justified default.
 
 Use named routes and params where suitable; let the router encode params.
-Do not interpolate untrusted values into arbitrary paths or open redirects.
+Vue Router ignores `params` when a `path` is supplied; use a named route or
+construct and encode the complete path deliberately. Do not interpolate
+untrusted values into arbitrary paths or open redirects.
 
 ## URL state
 

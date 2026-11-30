@@ -76,3 +76,44 @@ test('a fresh session cache and observer do not expose old session data', async 
   await newCache.fetchQuery({ queryKey: key, queryFn: () => newPending.promise })
   assert.deepEqual(observer.getCurrentResult().data, privateB)
 })
+
+test('a late read of mutable inputs can populate the wrong query key', async t => {
+  const cache = client(t)
+  const ready = deferred()
+  let selected = 'A'
+  const firstKey = ['record', selected]
+  const first = cache.fetchQuery({
+    queryKey: firstKey,
+    queryFn: async () => {
+      await ready.promise
+      return { id: selected }
+    },
+  })
+  selected = 'B'
+  const second = await cache.fetchQuery({
+    queryKey: ['record', selected],
+    queryFn: async () => ({ id: selected }),
+  })
+  ready.resolve()
+  await first
+  assert.deepEqual(second, { id: 'B' })
+  // Demonstrate the defect: the old key can now serve B's response.
+  assert.deepEqual(cache.getQueryData(['record', 'A']), { id: 'B' })
+})
+
+test('key-bound input remains correct across delayed execution and distinct queries', async t => {
+  const cache = client(t)
+  const ready = deferred()
+  let selected = 'A'
+  const queryFn = async ({ queryKey: [, requestedId] }) => {
+    await ready.promise
+    return { id: requestedId }
+  }
+  const first = cache.fetchQuery({ queryKey: ['record', selected], queryFn })
+  selected = 'B'
+  const second = cache.fetchQuery({ queryKey: ['record', selected], queryFn })
+  ready.resolve()
+  assert.deepEqual(await Promise.all([first, second]), [{ id: 'A' }, { id: 'B' }])
+  assert.deepEqual(cache.getQueryData(['record', 'A']), { id: 'A' })
+  assert.deepEqual(cache.getQueryData(['record', 'B']), { id: 'B' })
+})
