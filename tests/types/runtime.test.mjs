@@ -8,7 +8,10 @@ import { JSDOM } from 'jsdom'
 const dom = new JSDOM('<!doctype html><html><body></body></html>', {
   url: 'https://example.test/',
 })
-for (const name of ['window', 'document', 'Element', 'SVGElement', 'HTMLElement', 'Node', 'Event']) {
+for (const name of [
+  'window', 'document', 'Document', 'ShadowRoot', 'Element',
+  'SVGElement', 'HTMLElement', 'Node', 'Event',
+]) {
   globalThis[name] = dom.window[name]
 }
 after(() => dom.window.close())
