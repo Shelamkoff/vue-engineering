@@ -121,6 +121,8 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 
 ### SSR and Nuxt
 
+- [Nuxt runtime config visibility](https://nuxt.com/docs/4.x/guide/going-further/runtime-config)
+- [Vue application ID prefix](https://vuejs.org/api/application.html#app-config-idprefix)
 - [Nuxt request-aware fetch](https://nuxt.com/docs/4.x/api/composables/use-request-fetch)
 - [Nuxt request-scoped state](https://nuxt.com/docs/4.x/api/composables/use-state)
 - [Nuxt async data options and shared state](https://nuxt.com/docs/4.x/api/composables/use-async-data)

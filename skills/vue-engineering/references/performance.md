@@ -75,8 +75,10 @@ dependency tracking. Do not replace every `ref` or `reactive` as an optimization
 
 ### Preserve computed stability
 
-In Vue 3.4+, computed values trigger dependent effects only when their
-computed value changes. Returning a fresh object on every recomputation can
+In Vue 3.4+, a change to a computed's dependencies does not by itself
+rerun an effect that depends only on the computed value when that value
+remains unchanged. An effect that also tracks other sources (including
+reactive properties of a returned object) can still rerun. Returning a fresh object on every recomputation can
 defeat that stability even when its fields are equivalent. Prefer stable
 primitive results or an explicitly justified identity contract. If using the
 previous computed value for stable object reuse, evaluate all dependencies

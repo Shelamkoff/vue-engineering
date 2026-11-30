@@ -100,9 +100,12 @@ slice, then extract reusable responsibilities as needed. Do not enforce thin
 pages or pre-create all layers. Treat Processes as deprecated.
 
 Apply the layer import rule to other slices: import them from strictly lower
-layers. Allow internal imports within the same slice. Recognize that App and
-Shared contain segments rather than business slices and allow their segments
-to reference one another; this does not authorize upward dependencies.
+layers through their public APIs, not their internal files. Allow internal
+imports within the same slice. Recognize that App and Shared contain segments
+rather than business slices and allow their segments to reference one another;
+this does not authorize upward dependencies. Define public entry points at
+the useful boundary (for example, an individual Shared UI component or API
+library), rather than requiring one barrel for an entire layer.
 
 Use `entities/A/@x/B` for a deliberate API from entity A to entity B when their
 relationship warrants it. Keep these relationships explicit and limited.

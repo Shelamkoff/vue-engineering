@@ -171,7 +171,13 @@ Do not label every interceptor use a cycle without tracing the imports.
 Protect unsaved work when the product requires it. Define save/cancel/leave
 behavior without relying on a component being destroyed for every transition.
 Handle navigation failures as needed; do not report a successful transition
-before the router confirms it.
+before the router confirms it. Vue Router 4's `router.push` can resolve with a
+navigation failure (for example, an aborted or duplicated navigation), not
+only reject. Inspect the returned result with the version-supported
+`isNavigationFailure` API where the caller needs to distinguish outcomes;
+handle thrown errors separately. A successful redirect may also reach a
+different final route than requested. Check the actual destination before
+performing a destination-dependent action.
 
 Restore or move focus appropriately, update relevant titles, and distinguish
 scroll restoration from arbitrary scroll-to-top behavior. Preserve browser

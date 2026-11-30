@@ -53,6 +53,11 @@ Follow the [authorization-context transition rules](state-data.md#change-the-aut
 
 Do not place secrets in bundled client configuration. In Vite, `VITE_*` variables
 are exposed to client code. Distinguish public identifiers from confidential keys.
+In Nuxt, `runtimeConfig.public` is browser-visible, including in page payloads;
+keep confidential settings in the server-only runtime config. Private config
+does not protect a value that application code explicitly copies into client
+state, rendered output or API responses. Check the actual built assets,
+payloads and responses when auditing a suspected disclosure.
 For SSR stores, query caches and credential-bearing clients follow
 [request isolation](ssr-nuxt.md#isolate-request-owned-state).
 

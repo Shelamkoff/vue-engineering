@@ -76,6 +76,10 @@ Check invalid element nesting, random values, time/locale differences, and clien
 Use deterministic or serialized inputs for values that must agree.
 Defer browser-dependent presentation when its value is unavailable on the server.
 Use SSR-compatible identity utilities where available; avoid independent random IDs for linked controls.
+Vue 3.5+ `useId` provides stable SSR/client IDs unique within an application,
+not necessarily across independently mounted apps. For multiple Vue apps or
+widgets in the same document, configure distinct `app.config.idPrefix` values
+and keep each app's prefix consistent between server and client.
 Do not suppress a mismatch to hide a fixable ownership or rendering defect.
 Use version-supported mismatch allowances only for understood, intentional differences.
 Check that the UI remains usable while client-only content or delayed hydration is pending.
@@ -107,7 +111,10 @@ hydration integration. Verify the final HTML, not only client navigation.
 ### Serialize for the actual destination
 
 Use the framework's safe state serializer and hydration mechanism when available.
-Do not interpolate raw `JSON.stringify` output containing untrusted values into an executable script.
+Do not interpolate raw `JSON.stringify` output containing untrusted values
+into an HTML script element, including non-executable JSON payload scripts:
+the HTML parser recognizes a closing script tag regardless of the script's
+type. Use the serializer/escaping required by the actual embedding context.
 Distinguish JavaScript/HTML escaping from runtime shape validation.
 Expose only state the browser is allowed to receive; filtering the rendered text is insufficient.
 Check supported serialization of dates, maps, custom classes, undefined values, and errors.
