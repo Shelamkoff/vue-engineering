@@ -155,6 +155,11 @@ test('HTTP: internal response cookies require deliberate relay and remain separa
   assert.deepEqual(absent.response.headers.getSetCookie(), [])
   const relayed = await page('/renew?relay=yes')
   assert.deepEqual(relayed.response.headers.getSetCookie().sort(), expected.sort())
+  const existing = 'audit_existing=retained; Path=/; SameSite=Lax'
+  const preserved = await page('/renew?relay=yes&existing=yes')
+  assert.deepEqual(preserved.response.headers.getSetCookie().sort(), [...expected, existing].sort())
+  const onlyExisting = await page('/renew?existing=yes')
+  assert.deepEqual(onlyExisting.response.headers.getSetCookie(), [existing])
 })
 
 test('Chromium: Nuxt hydrates request data without another fetch, shares keyed state and refreshes on demand', { timeout: 30000 }, async t => {
@@ -226,4 +231,33 @@ test('Chromium: Nuxt hydrates request data without another fetch, shares keyed s
   assert.equal(requests.length, 1)
   assert.equal(await browserPage.locator('#owner').textContent(), 'A')
   assert.deepEqual(errors, [])
+})
+
+test('Chromium: relayed cookies reach the next browser request without exposing HttpOnly state', { timeout: 30000 }, async t => {
+  const { chromium } = await import('playwright')
+  const browser = await chromium.launch({ headless: true })
+  t.after(() => browser.close())
+  const context = await browser.newContext()
+  await context.addCookies([{ name: 'audit_session', value: 'A', url: base, httpOnly: true }])
+  const browserPage = await context.newPage()
+  const status = () => browserPage.evaluate(async () => {
+    const response = await fetch('/api/cookie-status')
+    if (!response.ok) throw new Error('cookie-status failed: ' + response.status)
+    return response.json()
+  })
+  // Without explicit relay the upstream response does not update the browser.
+  const absent = await browserPage.goto(base + '/renew')
+  assert.equal(absent.status(), 200)
+  assert.deepEqual(await status(), { oldSession: true, renewedSession: false, preference: false, existing: false })
+  const relayed = await browserPage.goto(base + '/renew?relay=yes&existing=yes')
+  assert.equal(relayed.status(), 200)
+  assert.deepEqual(await status(), { oldSession: false, renewedSession: true, preference: true, existing: true })
+  const cookies = await context.cookies(base)
+  const session = cookies.find(cookie => cookie.name === 'audit_session')
+  assert.equal(session?.value, 'renewed')
+  assert.equal(session?.httpOnly, true)
+  const visible = await browserPage.evaluate(() => document.cookie)
+  assert.doesNotMatch(visible, /audit_session=/)
+  assert.match(visible, /audit_preference=renewed-pref/)
+  assert.match(visible, /audit_existing=retained/)
 })

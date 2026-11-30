@@ -179,9 +179,13 @@ Check response cookies separately from incoming credentials. Nuxt data fetching 
 not automatically relay an internal SSR response's `Set-Cookie` to the browser.
 When session renewal or deletion depends on that response, explicitly propagate the
 required cookies from a trusted endpoint through the outgoing server response unless
-the integration already does so. Preserve separate `Set-Cookie` fields and apply the
-application's cookie domain/path and security policy; do not blindly relay arbitrary
-upstream cookies. Verify the outgoing response and the subsequent browser request.
+the integration already does so. Preserve separate `Set-Cookie` fields, including
+unrelated cookies already attached to the outgoing response. Use a server-supported
+API for individual values (for example, `Headers.getSetCookie()` where available)
+and an append operation or a complete correctly merged list. Assigning a response
+header can replace its existing values; do not split a combined cookie header on
+commas because attributes such as `Expires` contain commas. Apply the application's
+cookie domain/path and security policy; do not blindly relay arbitrary upstream cookies. Verify the outgoing response and the subsequent browser request.
 Handle unauthenticated, forbidden, missing, and failed responses at the correct product boundary.
 Preserve safe user-facing errors while keeping secrets and internal details out of payloads.
 Treat route middleware as navigation behavior; enforce protected operations on the server.

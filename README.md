@@ -138,7 +138,8 @@ published package's consumer compatibility.
 The isolated `tests/nuxt` fixture builds a real Nuxt 4.7.1 application using
 Node.js 24.15 or another compatible runtime. Its HTTP and Chromium tests
 exercise local request-aware fetching, restricted external fetching, outgoing
-cookie relay, deterministic overlapping SSR renders, shared async data,
+cookie relay (including unrelated response cookies and the next browser request),
+deterministic overlapping SSR renders, shared async data,
 hydration with server DOM-node reuse, and explicit refresh. The tests use synthetic credentials and only local loopback servers.
 The fixture is not a production authentication implementation or a complete
 Nuxt version matrix.
