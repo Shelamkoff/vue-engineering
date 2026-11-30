@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from check_skill import ROOT, SKILL, validate_datasets
+from check_skill import ROOT, SKILL, load_dataset, validate_datasets
 
 
 def export_evals(root, skill, output):
@@ -15,8 +15,8 @@ def export_evals(root, skill, output):
     errors = validate_datasets(root, skill)
     if errors:
         raise ValueError('\n'.join(errors))
-    activation = json.loads((root / 'evals' / 'activation.json').read_text(encoding='utf-8'))
-    quality = json.loads((root / 'evals' / 'quality.json').read_text(encoding='utf-8'))
+    activation = load_dataset(root / 'evals' / 'activation.json')
+    quality = load_dataset(root / 'evals' / 'quality.json')
 
     triggers = [dict(query=case['query'], should_trigger=case['should_trigger'])
                 for case in activation['cases']]

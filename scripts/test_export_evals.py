@@ -95,6 +95,14 @@ class ExportTests(TestCase):
             self.export()
         self.assertFalse(self.output.exists())
 
+    def test_ambiguous_source_cannot_export(self):
+        path = self.root / 'evals/activation.json'
+        path.write_text(path.read_text().replace(
+            '"should_trigger": true', '"should_trigger": false, "should_trigger": true'))
+        with self.assertRaisesRegex(ValueError, 'duplicate JSON key: should_trigger'):
+            self.export()
+        self.assertFalse(self.output.exists())
+
     def test_installable_skill_cannot_be_export_destination(self):
         self.output = self.skill / 'evals'
         with self.assertRaises(ValueError):

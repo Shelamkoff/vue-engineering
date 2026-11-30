@@ -96,6 +96,28 @@ class DatasetValidationTests(TestCase):
         self.quality[0]['files'] = ['evals/fixtures/example.ts'] * 2
         self.assertTrue(any('duplicate fixture file' in error for error in self.validate()))
 
+    def test_duplicate_json_key_in_activation_case(self):
+        self.validate()
+        path = self.root / 'evals/activation.json'
+        path.write_text(path.read_text().replace(
+            '"should_trigger": true', '"should_trigger": false, "should_trigger": true'))
+        errors = validate_datasets(self.root, self.skill)
+        self.assertTrue(any('duplicate JSON key: should_trigger' in error for error in errors))
+
+    def test_duplicate_top_level_json_key(self):
+        self.validate()
+        path = self.root / 'evals/quality.json'
+        path.write_text(path.read_text().replace('"cases": [', '"cases": [], "cases": ['))
+        errors = validate_datasets(self.root, self.skill)
+        self.assertTrue(any('duplicate JSON key: cases' in error for error in errors))
+
+    def test_nonstandard_json_constant(self):
+        self.validate()
+        path = self.root / 'evals/quality.json'
+        path.write_text(path.read_text().replace('"cases": [', '"unexpected": NaN, "cases": ['))
+        errors = validate_datasets(self.root, self.skill)
+        self.assertTrue(any('invalid JSON constant: NaN' in error for error in errors))
+
     def test_malformed_json(self):
         self.validate()
         (self.root / 'evals' / 'quality.json').write_text('{')

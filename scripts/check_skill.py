@@ -63,6 +63,24 @@ def anchors(path):
     return result
 
 
+def load_dataset(path):
+    """Read unambiguous standard JSON, without silent last-key-wins parsing."""
+    def object_pairs(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'duplicate JSON key: {key}')
+            result[key] = value
+        return result
+
+    def reject_constant(value):
+        raise ValueError(f'invalid JSON constant: {value}')
+
+    return json.loads(path.read_text(encoding='utf-8'),
+                      object_pairs_hook=object_pairs,
+                      parse_constant=reject_constant)
+
+
 def validate_datasets(root, skill):
     """Validate the repository's eval case format, not its model outcomes."""
     errors = []
@@ -73,7 +91,7 @@ def validate_datasets(root, skill):
 
     for filename in ('activation.json', 'quality.json'):
         try:
-            dataset = json.loads((root / 'evals' / filename).read_text(encoding='utf-8'))
+            dataset = load_dataset(root / 'evals' / filename)
         except (OSError, ValueError) as exc:
             errors.append(f'{filename}: {exc}')
             continue
