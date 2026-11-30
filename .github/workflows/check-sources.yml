@@ -1,0 +1,27 @@
+name: Check source availability
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'skills/vue-engineering/references/sources.md'
+      - 'scripts/check_sources.py'
+      - '.github/workflows/check-sources.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r scripts/requirements.txt
+      - run: python scripts/check_sources.py

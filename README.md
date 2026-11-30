@@ -93,6 +93,17 @@ contracts. Run installation discovery separately with
 environment. Neither a prepared fixture nor structural validation proves
 successful installation or model evaluation.
 
+### Check source availability
+
+Run `python3 scripts/check_sources.py` with the tooling requirements installed,
+or use the [source availability workflow](.github/workflows/check-sources.yml).
+This separate network check follows redirects, reports HTTP responses and
+distinguishes confirmed 404/410 responses from inconclusive results such as
+rate limiting, access restrictions and timeouts. It checks document
+reachability, not fragment existence, content accuracy or version applicability.
+Review failures before changing a citation; never replace a primary source
+merely because an automated request was blocked.
+
 ### Typecheck the documentation examples
 
 The isolated Vue 3.5 fixture checks the actual extracted TypeScript and SFC
