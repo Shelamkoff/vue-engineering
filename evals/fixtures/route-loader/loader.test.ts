@@ -36,7 +36,8 @@ test('B wins over late A success and A is canceled', async t => {
   await settle()
   f.calls[0]!.resolve('A result')
   await settle()
-  assert.deepEqual(f.state.value, { loading: false, data: 'B result', error: null })
+  assert.deepEqual(f.state.value, { loading: false, data: 'B result', error: null },
+    'late A success must not overwrite B')
   assert.equal(f.calls[0]!.signal.aborted, true)
 })
 
@@ -47,7 +48,8 @@ test('old rejection cannot clear B loading state', async t => {
   await nextTick()
   f.calls[0]!.reject(new Error('old'))
   await settle()
-  assert.deepEqual(f.state.value, { loading: true, data: null, error: null })
+  assert.deepEqual(f.state.value, { loading: true, data: null, error: null },
+    'stale rejection must not clear current request')
   f.calls[1]!.resolve('B result')
   await settle()
   assert.deepEqual(f.state.value, { loading: false, data: 'B result', error: null })
