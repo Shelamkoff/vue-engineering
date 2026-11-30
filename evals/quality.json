@@ -178,6 +178,33 @@
         "references/state-data.md",
         "references/testing.md"
       ]
+    },
+    {
+      "id": "pinia-disposal",
+      "prompt": "A Vue application calls `orders.$dispose()` on logout. The next account creates the same Pinia Setup Store and sometimes sees the old account's orders. Explain the behavior and propose a safe correction without requiring the whole application to recreate unrelated public stores.",
+      "expectations": [
+        "Distinguish store scope/registry disposal from retained Pinia state; demonstrate the recreated store's state and a fresh-state control.",
+        "Specify reset or disposal plus removal of the relevant state entry before recreation, while fencing retained references, pending operations, and persisted restores across the authorization transition.",
+        "Preserve genuinely public unrelated stores where their ownership permits it; do not present client state cleanup as server authorization."
+      ],
+      "references": [
+        "references/state-data.md",
+        "references/security-accessibility.md"
+      ]
+    },
+    {
+      "id": "model-prop-only",
+      "prompt": "A Vue 3.5 input uses `defineModel<string>({ required: true })`. A library consumer passes `:model-value` but no update listener and expects the component never to update its own model. Is that guaranteed? Identify the relevant distinction and suggest a contract-preserving fix only if strict control is required.",
+      "expectations": [
+        "Explain that required validates the prop rather than requiring an update listener; the model helper supports local fallback when a complete binding is absent.",
+        "Distinguish a standard two-way v-model contract from a strict prop-only controlled contract; preserve ordinary accepted parent updates.",
+        "Recommend explicit prop plus update event or an equivalent emit-only setter where strict parent ownership is promised; test complete binding and prop-only use separately."
+      ],
+      "references": [
+        "references/components-composables.md",
+        "references/component-libraries.md",
+        "references/testing.md"
+      ]
     }
   ]
 }

@@ -98,6 +98,12 @@ Keep parent-owned input changes explicit, normally through events or model updat
 Avoid changing nested parent objects by accident; document intentional shared mutation.
 Review attribute and listener forwarding for wrappers and multiple-root components.
 Ensure a declared emitted event is not also unintentionally forwarded and handled twice.
+Declared events are consumed by the component; an undeclared listener may
+fall through to its root. If a wrapper also emits that event, check whether
+one native interaction invokes the consumer twice. Treat `useAttrs()` as a
+view of current fallthrough attributes, not an ordinary reactive props object.
+For reactive business inputs use explicit props; use an appropriate update
+hook for effects that need current attributes.
 Expose imperative capabilities such as focus only when declarative props/events are insufficient.
 Avoid exposing the entire internal component instance or mutable implementation details.
 Account for template refs being absent before mount and after conditional removal.
@@ -130,8 +136,16 @@ const model = defineModel<string>({ required: true })
 </template>
 ```
 
-The parent owns the string ref; the child emits updates without keeping a second
-writable value. This example intentionally has two roots: it supports only the
+The parent owns the string ref when it supplies both the model prop and its
+update listener (normally through `v-model`). The child requests updates by
+emitting; the parent decides whether to apply them. The `required` option
+requires the prop, not the listener. Vue's model helper can update locally
+when the parent omits a complete model binding; do not infer a strictly
+controlled contract from `required: true` alone. When the contract forbids
+local fallback even for a prop-only consumer, use an explicit read-only prop
+and update event or an equivalent getter/setter that only emits. Test
+prop-only use if it is supported, and distinguish the native input's temporary
+DOM value from the authoritative model. This example intentionally has two roots: it supports only the
 shown props/model, not arbitrary attribute forwarding. A reusable wrapper should
 define its attribute forwarding contract explicitly, for example using
 `inheritAttrs: false` and binding `$attrs` to the actual input. Test external

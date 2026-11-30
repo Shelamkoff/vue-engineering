@@ -76,6 +76,19 @@ can mutate it. Use `storeToRefs` for reactive destructuring. A separate facade
 is justified only if consumers need a restricted capability. Reset the store
 when its documented owner ends, not after every unrelated navigation.
 
+Do not confuse resetting state with disposing a store. Pinia's `$dispose()`
+stops the store's effect scope and removes its registered instance, but
+does not remove its entry from `pinia.state.value`. Recreating that store can
+restore the old state. For an intentional fresh store, retire old consumers
+and pending operations, then reset or dispose and delete the corresponding
+state entry before recreating it, according to the installed Pinia contract.
+When the entire Pinia instance is no longer needed, use its supported
+disposal mechanism (such as `disposePinia` in versions that provide it)
+rather than reusing a disposed instance. Neither store disposal nor deleting
+a state entry revokes old JavaScript references or cancels every asynchronous
+operation. For session changes, follow the authorization-context transition
+rules below, including persisted state and late writes.
+
 ## Design data access boundaries
 
 Keep HTTP status handling, runtime response validation, and necessary mapping at a clear boundary.
@@ -128,7 +141,12 @@ export function useProduct(
 ```
 
 This example assumes a valid ID and a validated response from the loader. It
-represents a public or already-isolated resource. For private data, bind
+represents a public or already-isolated resource. Consumers sharing this
+key in one QueryClient must agree on the resource and response contract;
+passing a different loader function does not by itself create a different
+cache entry. If the loader changes the data identity (for example, another
+backend or projection), encode that distinction in the key or isolate the
+cache. For private data, bind
 credentials, operation lifetime and cache identity to the same authorization
 context; a resolved ID alone does not prevent cross-session leakage.
 Do not require rewriting a closure that already captures the correct immutable

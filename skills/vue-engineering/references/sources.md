@@ -127,6 +127,8 @@ coexist. Do not hardcode a latest patch release as a permanent prerequisite.
 
 ### State and data
 
+- [Pinia store disposal and state](https://pinia.vuejs.org/api/pinia/interfaces/StoreWithState.html#dispose)
+- [Pinia instance disposal](https://pinia.vuejs.org/api/pinia/functions/disposePinia.html)
 - [Fetch behavior](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
 - [Fetch request redirect mode](https://developer.mozilla.org/en-US/docs/Web/API/Request/redirect)
 - [OWASP server-side request forgery prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
